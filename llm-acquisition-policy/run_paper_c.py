@@ -40,7 +40,7 @@ sys.path.insert(0, str(PAPER_A))
 sys.path.insert(0, str(HERE))
 
 import numpy as np  # noqa: E402  (after the path setup above)
-from em_env import Observation, observe                       # noqa: E402
+from em_env import ACTIONS, Observation, observe                       # noqa: E402
 from em_adaptive import GridPosterior, generate_scenario_family  # noqa: E402
 from llm_policy import LLMAgentPolicy, make_backend, prompt_hash  # noqa: E402
 
@@ -55,9 +55,11 @@ def run_episode_checkpoints(scenario, policy, rng_noise):
     observations: list[Observation] = []
     posterior = GridPosterior(noise_rel=NOISE_REL)
     out = {}
+    executed: list[int] = []
     t0 = time.time()
     for step in range(1, max(BUDGETS) + 1):
         action = policy.select(observations)
+        executed.append(ACTIONS.index(action))
         value = observe(scenario, action, rng_noise, noise_rel=NOISE_REL)
         obs = Observation(action=action, value=value)
         observations.append(obs)
@@ -81,6 +83,27 @@ def run_episode_checkpoints(scenario, policy, rng_noise):
     wall = time.time() - t0
     for step in BUDGETS:
         out[step]["episode_wall_s"] = wall
+    # Per-step record (added 2026-12-08): the executed action index at
+    # every step (taken from the runner, so steps where parsing failed
+    # twice and the fallback policy acted are included), the agent's
+    # reply text(s), and which steps needed a retry -- the last two from
+    # the policy transcript, which aligns 1:1 with select() calls.
+    # Stored inside the max-budget record so the checkpoint keeps it per
+    # scenario without changing the checkpoint's key structure.
+    steps = []
+    for idx, entry in enumerate(policy.transcript):
+        rec = {"step": entry["step"],
+               "action_index": executed[idx],
+               "parsed_index": entry["parsed"],
+               "reply": entry["reply"],
+               "retry": "retry_reply" in entry}
+        if "retry_reply" in entry:
+            rec["retry_reply"] = entry["retry_reply"]
+        steps.append(rec)
+    out[max(BUDGETS)]["steps"] = steps
+    out[max(BUDGETS)]["action_indices"] = executed
+    out[max(BUDGETS)]["retry_steps"] = [s["step"] for s in steps
+                                        if s["retry"]]
     return out
 
 
