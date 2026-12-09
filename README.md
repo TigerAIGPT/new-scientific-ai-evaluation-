@@ -65,3 +65,24 @@ cost.
 
 Code released under the MIT License. © 2026 Converge AI Group LLC.
 See `LICENSE`.
+
+## Revision (December 2026)
+
+The revised papers are in `papers/`. Material added for the revision:
+
+- `em-measurement-selection/revision/` — additional baselines for the EM study (noise-normalised
+  variance sampling, a static single-configuration design selected on the training family, a static
+  batch design), four-seed runs with per-scenario records, paired bootstrap analysis, sensitivity
+  runs, refined-grid and extended-action-space checks. Run the scripts from inside that folder.
+- `spatial-leakage-prospectivity/fold_stats.py` — fold-level table and bootstrap from the released
+  per-fold results. `run_partition.py` / `results/results_partition{1,2}.json` — shifted-origin
+  partition replicates. `run_points.py` / `results/points_results.json` — second experiment on the
+  source study's public occurrence and grid tables (clone `EarthByte/MPM_Lachlan_Porphyry` and pass
+  `Datasets/Outputs_Cu_NSW` as the data directory). `run_partition_replicates.py` — randomised
+  partition replicates for the 1 km sample table; not yet run on the real data.
+- `llm-acquisition-policy/revision/paired_c.py` — paired comparison of the API-run agent against
+  every reference policy. `llm-acquisition-policy/revision/ablation/` — second agent experiment
+  (Claude Fable 5.2 as a tool-using agent, 20 scenarios x 2 prompt versions): the episode driver,
+  the 40 logged action sequences and the analysis.
+- `figures/` — figure script and the four figures used in the revised papers (the script's input
+  and output paths are absolute and need adjusting before a rerun).

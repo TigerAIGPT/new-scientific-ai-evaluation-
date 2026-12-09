@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "paper": "C (LLM agent as acquisition policy)",
+    "family": "test (depth [55,90] m, res [7,20] ohm-m; both bands held out vs train)",
+    "n_scenarios": 30,
+    "budgets": [
+      10,
+      15,
+      25
+    ],
+    "noise_rel": 0.03,
+    "seed": 20261207,
+    "protocol": "identical to Paper A Phase 2 (run_phase2.py); checkpoint scoring along a single budget-25 trajectory per scenario; noise seeds 1000+i matched across policies",
+    "backend": "anthropic",
+    "model": "claude-sonnet-5",
+    "prompt_template": "prompt_template.txt",
+    "prompt_sha256": "26229829fb31ab2fa8c072e5c3a42fb54968fc5e7961fa384be7f262e0e55350",
+    "temperature": null,
+    "baselines_source": "Paper A results_phase2.json (same seed, same scenarios, same noise streams)",
+    "total_wall_s": 4711.765188217163
+  },
+  "policies": {
+    "llm-agent": {
+      "10": {
+        "n_scenarios": 30,
+        "depth_error": {
+          "mean": 19.694669006183958,
+          "median": 18.90158062077562,
+          "std": 13.1857171481488
+        },
+        "postmean_depth_error": {
+          "mean": 12.391510956893256,
+          "median": 8.719268502440869,
+          "std": 9.45258144606851
+        },
+        "res_factor_error": {
+          "mean": 2.156851768408515,
+          "median": 1.8654127994618135,
+          "std": 1.009609854384276
+        },
+        "depth_coverage90": 0.9666666666666667,
+        "res_coverage90": 1.0,
+        "depth_interval_width": {
+          "mean": 59.666666666666664,
+          "median": 65.0,
+          "std": 9.994442900376633
+        },
+        "measurements_used": 10.0,
+        "mean_episode_wall_s": 156.72238815625508,
+        "llm_calls_per_episode": 13.566666666666666,
+        "prompt_tokens_per_episode": 19828.8,
+        "completion_tokens_per_episode": 2775.9,
+        "cost_usd_per_episode": 0.1011249,
+        "parse_failures_total": 107,
+        "fallbacks_total": 16,
+        "tokens_estimated": false
+      },
+      "15": {
+        "n_scenarios": 30,
+        "depth_error": {
+          "mean": 17.15301233362386,
+          "median": 17.497715380655144,
+          "std": 11.62550084682341
+        },
+        "postmean_depth_error": {
+          "mean": 9.95970560537735,
+          "median": 7.36855241859957,
+          "std": 7.936030630104965
+        },
+        "res_factor_error": {
+          "mean": 1.987117587193249,
+          "median": 1.7222959562173923,
+          "std": 0.8095297320707159
+        },
+        "depth_coverage90": 1.0,
+        "res_coverage90": 1.0,
+        "depth_interval_width": {
+          "mean": 53.166666666666664,
+          "median": 55.0,
+          "std": 8.89600409672168
+        },
+        "measurements_used": 15.0,
+        "mean_episode_wall_s": 156.72238815625508,
+        "llm_calls_per_episode": 23.0,
+        "prompt_tokens_per_episode": 36516.23333333333,
+        "completion_tokens_per_episode": 5240.0,
+        "cost_usd_per_episode": 0.18814869999999997,
+        "parse_failures_total": 240,
+        "fallbacks_total": 58,
+        "tokens_estimated": false
+      },
+      "25": {
+        "n_scenarios": 30,
+        "depth_error": {
+          "mean": 15.992078760218828,
+          "median": 11.505837394180638,
+          "std": 12.174203756346227
+        },
+        "postmean_depth_error": {
+          "mean": 9.556098402590528,
+          "median": 6.8972883846878545,
+          "std": 7.317971431627944
+        },
+        "res_factor_error": {
+          "mean": 1.6391476328293304,
+          "median": 1.5351825006873312,
+          "std": 0.4808499271093958
+        },
+        "depth_coverage90": 1.0,
+        "res_coverage90": 1.0,
+        "depth_interval_width": {
+          "mean": 51.166666666666664,
+          "median": 50.0,
+          "std": 9.63356401107895
+        },
+        "measurements_used": 25.0,
+        "mean_episode_wall_s": 156.72238815625508,
+        "llm_calls_per_episode": 42.4,
+        "prompt_tokens_per_episode": 77140.13333333333,
+        "completion_tokens_per_episode": 10466.3,
+        "cost_usd_per_episode": 0.38841490000000006,
+        "parse_failures_total": 522,
+        "fallbacks_total": 159,
+        "tokens_estimated": false
+      }
+    }
+  }
+}

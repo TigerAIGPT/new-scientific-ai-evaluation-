@@ -17,9 +17,15 @@ repository (the scripts add `../em-measurement-selection` to `sys.path` themselv
   uses `OPENAI_API_KEY`. No key is stored in code.
 - `prompt_template.txt` — the exact prompt template used for every call
   (its SHA-256 is recorded in the results metadata).
+- `prompt_template_nohint.txt` — a no-hint variant of the prompt (the
+  repeat-measurement hint sentence replaced by a plain permission to
+  repeat), prepared for an ablation; it has **not been run**.
 - `run_paper_c.py` — the experiment runner, with per-episode accounting of
   LLM calls, prompt/completion tokens, parse failures, fallbacks, and USD
-  cost.
+  cost. A later patch makes the per-scenario checkpoint record every
+  executed action index, each reply text, and which steps needed a retry;
+  the published full run predates this patch (see the archival note under
+  Results).
 - `paired_stats_vs_random.py` — paired comparison of the LLM policy against
   the random baseline on the 120 shared scenarios (paired bootstrap 95% CIs
   and Wilcoxon signed-rank tests per budget).
@@ -51,3 +57,11 @@ paper (LLM depth error 17.13 / 12.92 / 12.80 m at budgets 10/15/25, vs
 19.30 / 16.20 / 11.20 m for the random baseline and 6.36 / 5.28 / 4.33 m for
 information gain in the EM study). `results/paired_stats_vs_random.json` holds
 the paired bootstrap / Wilcoxon output.
+`results/results_action_histogram.json` documents a negative archival
+finding: the full run did not retain per-step action picks (the runner
+never persisted the policy's in-memory transcripts), so no agent action
+histogram can be computed from the stored run data; the file records the
+evidence for that conclusion and the indirect evidence that remains.
+Also included: `results/results_pilot30.json` (30-scenario pilot),
+`results/results_validation8.json` (8-scenario validation run) and
+`results/results_mock.json` (mock-backend pipeline validation).

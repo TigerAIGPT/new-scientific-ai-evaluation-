@@ -12,6 +12,12 @@
   held-out fold at natural prevalence (741,238 cells, 203 positives).
 - `run_seed.py` — reruns the experiment under a different master seed and
   saves the output as `results_seed<seed>.json`.
+- `run_partition.py` — partition replicates (revision addition): reruns
+  the spatial protocols under shifted block-grid origins, same seed
+  20261207, same model, features and training budget, to measure
+  partition-level variance that the seed replicates cannot capture.
+- `summarize_partitions.py` — aggregates the partition replicate outputs
+  into per-protocol mean ± SD across partitions.
 - `make_figure.py` — the paper's Figure 1 from `results.json`.
 - `data_notes.md` — data provenance: how the benchmark was selected, its
   license, and how the sample table is constructed.
@@ -45,4 +51,8 @@ minutes on one core.
 The paper's headline numbers are three-seed means (fold-mean per seed, then
 mean ± SD across seeds) for seeds **20261207, 20261208, 20261209**.
 `results/` holds all three per-seed outputs (`results.json` is the
-seed-20261207 run, identical to `results_seed20261207.json`).
+seed-20261207 run, identical to `results_seed20261207.json`). It also
+holds `results_partition1.json` and `results_partition2.json`, the first
+two shifted-origin partition replicates (seed 20261207); on replicate 2
+the 50 km block protocol scored above the 25 km one, so the protocol
+ordering is not invariant to the partition.
