@@ -9,7 +9,7 @@
 ## Suggested routing
 - Paper B (spatial leakage): journal submission (Natural Resources Research or Computers & Geosciences), plus an EGU27 abstract.
 - Paper A (EM benchmark): journal submission (Computers & Geosciences or Geoscientific Model Development), plus an EGU27 abstract.
-- Paper C (LLM agent): preprint now; workshop or journal after the ablation on the original model, or reframed around the two-agent comparison.
+- Paper C (calibration under background error): journal submission (Geophysics or Computers & Geosciences), plus an EGU27 abstract. The earlier LLM-agent study is now Section 6.10 of Paper A.
 
 ## What is in this folder
 - EGU27_abstracts.md: three abstract texts ready to paste.
@@ -17,6 +17,6 @@
 
 ## Before submitting anything
 1. Read the AI-use declaration at the end of each LaTeX manuscript and make sure it is true as written, including the sentence that the author reviewed the content.
-2. Check the eight references not yet verified: Nykanen 2015, Yousefi & Carranza 2015, Rodriguez-Galiano 2015, Valavi 2019, Wadoux 2021, Curtis 1999, Ward & Hohmann 1988, Krishnamurthy 2024, and the volume and pages of Rainforth 2024.
+2. References still to check by hand are listed in the latest status message; all others were verified against Crossref or the publisher page in December 2026.
 3. EGU: check the first-author limit and membership requirement on the EGU27 "how to submit" page before choosing which abstract to send.
 4. ICML: check the submission quota and reciprocal-reviewing rules before registering an abstract.

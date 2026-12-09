@@ -8,12 +8,12 @@
 \providecommand{\pandocbounded}[1]{#1}
 \sloppy
 \title{An Open, Reproducible Environment for Sequential Geophysical Measurement Selection: Benchmarking Acquisition Policies for Electromagnetic Anomaly Localization}
-\author{Hu Li\\ \small Converge AI Group LLC, East Palo Alto, CA, USA\\ \small Correspondence: office@convergeaigroup.com}
+\author{Hu Li\\ \small Independent Researcher, East Palo Alto, CA, USA\\ \small Correspondence: HuLiLoveLife@gmail.com}
 \date{December 2026}
 \begin{document}\maketitle
 \section{Abstract}
 
-Geophysical surveys are sequential decisions under a measurement budget, yet there is no shared, controlled setting in which acquisition strategies can be compared against the simple alternatives they would replace. We present an open, reproducible simulation environment for sequential measurement selection, built around a first task: localizing a conductive layer in a one-dimensional layered earth with frequency-domain electromagnetic (FDEM) soundings. The environment provides a fixed space of 16 offset--frequency configurations with explicit budget accounting, scenario families with disjoint depth and resistivity bands as a leakage control, and metrics for both point error and the calibration of credible intervals. We benchmark seven policies: random selection, a conventional fixed survey grid, two non-adaptive designs chosen without access to the test family (repeating a single configuration selected on the training family, and a batch Bayesian design computed under the prior), and three adaptive rules (greedy expected information gain, and predictive-variance sampling with and without normalisation by the noise level). Four results follow. (1) Choosing informative configurations matters far more than adapting to data. Over four scenario seeds at a budget of 25, greedy information gain reaches a mean depth error of 4.36 ± 0.43 m against 12.16 ± 0.85 m for random selection, but repeating one well-chosen configuration reaches 4.88 ± 0.61 m and captures 93--101\% of that improvement; paired intervals for the difference between the two include zero at every budget. (2) What the model-based rules buy is robustness: the best single configuration differs between scenario families, its selection on the training family is a near coin-flip (54\% / 46\% between two configurations under resampling), and the wrong choice costs up to a factor of two on a held-out family, whereas information gain is within 0.4 m of the best static choice on every family without tuning. (3) Variance-based sampling fails completely (35 m error, one configuration chosen in 100\% of 12,000 picks) only when the variance is left in physical units under a noise model that is relative to signal amplitude; dividing by the noise variance makes it statistically indistinguishable from information gain. (4) Greedy information gain is not uniformly best: at 10\% noise it is beaten by the single-configuration design (16.6 m against 9.6 m). Credible-interval coverage fails in two separable ways: grid quantisation, which a refined estimator grid repairs (depth coverage 0.55 → 0.96 at 1\% noise), and background-model error, which it does not (0.20 → 0.17). All experiments are deterministic, seed-locked and run in minutes on one CPU; code and per-scenario results are released.
+Geophysical surveys are sequential decisions under a measurement budget, yet there is no shared, controlled setting in which acquisition strategies can be compared against the simple alternatives they would replace. We present an open, reproducible simulation environment for sequential measurement selection, built around a first task: localizing a conductive layer in a one-dimensional layered earth with frequency-domain electromagnetic (FDEM) soundings. The environment provides a fixed space of 16 offset--frequency configurations with explicit budget accounting, scenario families with disjoint depth and resistivity bands as a leakage control, and metrics for both point error and the calibration of credible intervals. We benchmark seven policies and two language-model agents. The seven policies are random selection, a conventional fixed survey grid, two non-adaptive designs chosen without access to the test family (repeating a single configuration selected on the training family, and a batch Bayesian design computed under the prior), and three adaptive rules (greedy expected information gain, and predictive-variance sampling with and without normalisation by the noise level). Four results follow. (1) Choosing informative configurations matters far more than adapting to data. Over four scenario seeds at a budget of 25, greedy information gain reaches a mean depth error of 4.36 ± 0.43 m against 12.16 ± 0.85 m for random selection, but repeating one well-chosen configuration reaches 4.88 ± 0.61 m and captures 93--101\% of that improvement; paired intervals for the difference between the two include zero at every budget. (2) What the model-based rules buy is robustness: the best single configuration differs between scenario families, its selection on the training family is a near coin-flip (54\% / 46\% between two configurations under resampling), and the wrong choice costs up to a factor of two on a held-out family, whereas information gain is within 0.4 m of the best static choice on every family without tuning. (3) Variance-based sampling fails completely (35 m error, one configuration chosen in 100\% of 12,000 picks) only when the variance is left in physical units under a noise model that is relative to signal amplitude; dividing by the noise variance makes it statistically indistinguishable from information gain. (4) Greedy information gain is not uniformly best: at 10\% noise it is beaten by the single-configuration design (16.6 m against 9.6 m). A second task version with an absolute noise floor moves the optimum into the interior of the action space and makes the best configuration family-dependent, yet a single well-chosen configuration still beats greedy information gain by up to a factor of two, which quantifies the margin left for planners. Of two language-model agents connected through the same interface, one performed like random selection and one learned the informative configurations within about ten steps. Credible-interval coverage fails in two separable ways: grid quantisation, which a refined estimator grid repairs (depth coverage 0.55 → 0.96 at 1\% noise), and background-model error, which it does not (0.20 → 0.17). All experiments are deterministic, seed-locked and run in minutes on one CPU; code and per-scenario results are released.
 
 \textbf{Keywords:} sequential experimental design; survey design; active learning; electromagnetic methods; benchmark; Bayesian experimental design
 
@@ -33,7 +33,7 @@ Our contributions are (i) the environment itself, with budget accounting, leakag
 
 \textbf{Exploration benchmarks and learning agents.} MineralExp (Wang et al., 2026) benchmarks language-model agents on geochemical experimental design, cast as selecting which experiments test a stated hypothesis. GeoRL (Ning et al., 2026) treats mineral prospectivity mapping as a spatial search carried out by a reinforcement-learning agent. These share the motivation that exploration choices should be evaluated as decisions; they differ from the present work in task and in the evaluation controls applied.
 
-\textbf{Bayesian experimental design and active learning.} Choosing the experiment that maximises the expected information gain about the parameters goes back to Lindley (1956); Chaloner and Verdinelli (1995) and Rainforth et al. (2024) review the framework, and MacKay (1992) develops information-based objectives for active data selection. Uncertainty sampling (Lewis and Gale, 1994; Settles, 2009) instead queries where the current model\textquotesingle s prediction is most uncertain. The two coincide in special cases --- for a linear-Gaussian model with homoscedastic noise, maximising predictive variance maximises information gain --- and diverge otherwise; the distinction between predictive uncertainty and information about parameters is the motivation for mutual-information criteria such as that of Houlsby et al. (2011). Section 6.4 gives a concrete geophysical instance in which the divergence is caused entirely by heteroscedastic noise. Policies that amortise or plan over multi-step designs (Foster et al., 2021) are outside the scope of this first benchmark.
+\textbf{Bayesian experimental design and active learning.} Choosing the experiment that maximises the expected information gain about the parameters goes back to Lindley (1956); Chaloner and Verdinelli (1995) and Rainforth et al. (2024) review the framework, and MacKay (1992) develops information-based objectives for active data selection. Uncertainty sampling (Lewis and Gale, 1994; Settles, 2009) instead queries where the current model\textquotesingle s prediction is most uncertain. The two coincide in special cases --- for a linear-Gaussian model with homoscedastic noise, maximising predictive variance maximises information gain --- and diverge otherwise; the distinction between predictive uncertainty and information about parameters is the motivation for mutual-information criteria such as that of Houlsby et al. (2011). Section 6.4 gives a concrete geophysical instance in which the divergence is caused entirely by heteroscedastic noise. Policies that amortise or plan over multi-step designs (Foster et al., 2021) are outside the scope of this first benchmark. Whether language models can explore and then exploit from in-context feedback has been studied in bandit settings (Krishnamurthy et al., 2024); Section 6.10 gives an instance in this environment.
 
 \section{3. Environment}
 
@@ -311,6 +311,88 @@ The most-used configuration in Table 4 sits at the corner of the action space, w
 
 This is a consequence of the noise model, not a finding about field practice. With purely relative noise and no absolute floor, a longer offset costs nothing: its response is smaller, but its noise shrinks in proportion. A realistic instrument has a noise floor that makes long offsets and high frequencies progressively less usable, and unequal costs that make them more expensive. The 16-configuration space is retained as the reference task because it is the regime in which policies are distinguishable, and the result is recorded as the principal limitation of the present environment.
 
+\subsection{6.9 Task version 2: an absolute noise floor}
+
+Section 6.8 attributes the dominant configuration to the absence of a noise floor. We tested that directly. Version 2 of the task keeps the earth model and scenario families, uses the 36-configuration action space, and adds an absolute noise floor: the noise variance is (η\textbar y\textbar)² + σ₀², with σ₀ = 5 × 10⁻⁹ A/m, about 3\% of the response amplitude at 80 m and comparable to the whole response at 320 m. A stronger floor of 3 × 10⁻⁸ A/m was also run. The estimator grid is 29 depths at 2.5 m spacing by 12 resistivities. Policies are as before, with the single static configuration again selected on the train family; four master seeds.
+
+\textbf{Table 9.} Task version 2, σ₀ = 5 × 10⁻⁹ A/m: mean depth error (m) at budget 25 by family, mean over four seeds. The last row is the best single configuration for each family, found on that family itself.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.340\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}@{}}
+\toprule\noalign{}
+Policy & train & dev & test \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 1.42 & 2.64 & 6.23 \\
+static, one configuration (selected on train) & 0.71 & 2.17 & 3.03 \\
+static, batch design & 0.96 & 2.48 & 4.15 \\
+variance (noise-normalised) & 0.95 & 1.81 & 4.01 \\
+greedy information gain & 0.91 & 1.79 & 3.89 \\
+\emph{best single configuration for that family (oracle, seed 20261207)} & 0.67 (160 m, 6.4 kHz) & 0.78 (160 m, 25.6 kHz) & 2.05 (160 m, 25.6 kHz) \\
+\end{longtable}}
+
+\textbf{Table 10.} As Table 9 with σ₀ = 3 × 10⁻⁸ A/m.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.340\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}@{}}
+\toprule\noalign{}
+Policy & train & dev & test \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 2.24 & 4.01 & 10.08 \\
+static, one configuration (selected on train) & 0.84 & 2.86 & 5.31 \\
+static, batch design & 1.55 & 2.75 & 5.23 \\
+variance (noise-normalised) & 1.51 & 2.02 & 5.07 \\
+greedy information gain & 1.46 & 1.99 & 5.06 \\
+\emph{best single configuration for that family (oracle, seed 20261207)} & 0.79 (160 m, 6.4 kHz) & 1.29 (80 m, 25.6 kHz) & 4.52 (80 m, 6.4 kHz) \\
+\end{longtable}}
+
+The floor does what was expected to the geometry of the problem and less than hoped to the value of adaptivity. The optimum moves off the boundary of the action space (160 m rather than 320 m), and under the stronger floor the best single configuration is different for each of the three families. The static design selected on train is the best policy on train and loses ground elsewhere: under the stronger floor it is 0.9 m worse than greedy information gain on dev. The model-based policies are again the robust choice across families. But they are not close to optimal: on every family and at both floor levels a single well-chosen configuration, identified with knowledge of the family, beats greedy information gain, by a factor of about two under the weaker floor (0.78 m against 1.79 m on dev; 2.05 m against 3.89 m on test). That comparison is an optimistic bound for the static design, since the configuration is selected on the scenarios it is scored on, but the margin is large. Greedy one-step criteria leave a large margin to a design that knows the target range, which is the gap a multi-step planner or a learned policy would have to close. Version 2 is released with the environment as the more discriminating reference task.
+
+\subsection{6.10 Connecting an external method: language-model agents}
+
+The environment is meant to host methods other than our own, and a policy is any object with a \texttt{select(observations)} method. As a demonstration we connected language-model agents to the version 1 task. At each step the agent receives a fixed text prompt containing the measurement history, a summary of the grid posterior (mode, mean, 90\% intervals and entropy) and the remaining budget, and replies with an action index. It cannot query the forward model. Two experiments were run; they differ in model and interface and are not a controlled comparison of either.
+
+\emph{Experiment 1.} claude-sonnet-5 was called through the provider\textquotesingle s API with a 1,024-token completion cap on all 120 test scenarios of seed 20261207. Its mean depth error was 17.13, 12.92 and 12.80 m at budgets 10, 15 and 25, against 19.30, 16.20 and 11.20 m for random selection and 6.28, 4.85 and 5.00 m for the single-configuration design: statistically indistinguishable from random selection at every budget (paired bootstrap intervals include zero) and 2.6 to 2.7 times worse than repeating one configuration. A first-reply parse failure rate of 6.5\% was absorbed by a single retry with no fallback actions; the run cost \$39.75 (26.6 calls and \$0.33 per episode) and 168 s per episode. Two things limit what this run shows. Per-step actions were not stored. And the prompt contained the sentence "a repeat only averages down noise; a new configuration usually carries more information", which is wrong for this task.
+
+\emph{Experiment 2.} Claude Fable 5.2 was run as a tool-using agent: a fresh instance per episode reads the same prompt text by running a command and submits each action the same way, with every action logged. It played the first 20 test scenarios twice, with the original prompt and with the misleading sentence removed (40 episodes, 1,000 decisions). Instances were instructed to use only the two commands; the 29 episodes with tool-call records each show exactly 26 calls.
+
+\textbf{Table 11.} Mean depth error (m) on the 20 scenarios of Experiment 2, with the reference policies and the Experiment 1 agent restricted to the same scenarios.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.340\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}@{}}
+\toprule\noalign{}
+Policy (same 20 scenarios) & B = 10 & B = 15 & B = 25 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 19.94 & 18.46 & 13.51 \\
+fixed grid & 31.82 & 22.23 & 17.53 \\
+claude-sonnet-5 (Experiment 1) & 13.57 & 10.33 & 10.23 \\
+\textbf{Claude Fable 5.2 (Experiment 2), prompt with advice} & 9.25 & 6.31 & 4.86 \\
+\textbf{Claude Fable 5.2 (Experiment 2), prompt without advice} & 7.74 & 5.77 & 4.43 \\
+variance (noise-normalised) & 8.70 & 7.20 & 4.78 \\
+greedy information gain & 7.64 & 6.35 & 4.34 \\
+static, one configuration & 6.12 & 5.33 & 3.57 \\
+\end{longtable}}
+
+\textbf{Table 12.} Experiment 2: share of the agent\textquotesingle s picks on the two configurations used by the informed policies, (80 m, 6400 Hz) and (80 m, 1600 Hz), by five-step block, and two summaries of repetition.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Prompt & Steps 1--5 & 6--10 & 11--15 & 16--20 & 21--25 & Distinct configurations per episode & Share of steps repeating an earlier configuration \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+with advice & 0.40 & 0.62 & 0.74 & 0.82 & 0.96 & 7.9 & 0.71 \\
+without advice & 0.55 & 0.67 & 0.74 & 0.85 & 0.92 & 6.7 & 0.76 \\
+\end{longtable}}
+
+The second agent behaves like a learner (Tables 11--12). It samples across the action space for the first few steps and then concentrates: 40\% of its first five picks and 96\% of its last five fall on the two informative configurations. Its error at budget 25 is 4.86 m against 13.51 m for random selection, within 1.3 m of the single-configuration design (interval −0.3 to 2.8 m); at budget 10 it is 3.1 m behind that design, the cost of exploring. Removing the misleading sentence changes its error by less than 1.5 m at any budget, with intervals that include zero. The benchmark therefore separates an agent that performs like random selection from one that learns the informative configurations from feedback, and its action log shows how. It also shows the limit of the exercise: the successful agent matches, after an exploration phase and at about 100,000 tokens per episode, what a one-line rule achieves from the first measurement.
+
 \section{7. Discussion}
 
 \textbf{Design versus adaptivity.} In this environment an informed choice of configuration is worth a factor of about 2.5 to 3 in depth error and a factor of 2.5 in measurement budget, and adapting that choice to the incoming data is worth a few tenths of a metre to about a metre. The reason is visible in Figure 2: the information is concentrated in the same corner of the action space for every scenario, so there is little for an adaptive rule to adapt to. The benchmark is still useful --- it separates policies that find that corner from policies that do not, and it shows that a static design must be chosen on the right family --- but claims of the form "adaptive acquisition outperforms fixed surveys" cannot be supported by it unless the fixed survey is a competent one. The conventional fixed grid in our comparison is not: it is a plausible plan that spreads measurements evenly, and its poor showing says more about that plan than about non-adaptive design. We regard the absence of a strong static baseline as the single most common weakness of comparisons in this area, and our own earlier version is an example.
@@ -326,7 +408,9 @@ This is a consequence of the noise model, not a finding about field practice. Wi
 \begin{enumerate}
 \tightlist
 \item
-  \textbf{The task has a dominant configuration.} Because the noise is purely relative, with no absolute floor and no per-action cost, the longest offset is always preferable and the task rewards adaptivity only weakly; with longer offsets available it becomes trivial (Section 6.8). A second version of the environment needs an absolute noise floor, action-dependent costs, or both.
+  \textbf{Version 1 of the task has a dominant configuration.} Because its noise is purely relative, the longest offset is always preferable and the task rewards adaptivity only weakly (Section 6.8). Version 2 adds a noise floor (Section 6.9); it removes the boundary optimum but was run at two floor levels only, without action-dependent costs, and its coverage is again limited by grid quantisation on the easier families.
+\item
+  \textbf{The language-model experiments are small and not controlled against each other.} They use two models through two interfaces, one prompt each, one run each, with 120 and 20 scenarios; the first stored no actions; the second relies on instructions to keep the agent from inspecting the environment.
 \item
   \textbf{Independent noise.} Repeated measurements carry independent noise, so repetition averages noise down without limit. Correlated or systematic errors would reduce the value of the repeat-heavy designs that perform best here.
 \item
@@ -343,18 +427,18 @@ This is a consequence of the noise model, not a finding about field practice. Wi
 
 \section{9. Conclusion}
 
-We have presented an open environment for sequential geophysical measurement selection with budget accounting, leakage-controlled scenario families and calibration-aware metrics, and used it to benchmark seven acquisition policies. Informed policies are much better than random selection or a conventional fixed grid, but most of that advantage is the value of measuring at informative configurations and very little of it is the value of adapting to data: a single well-chosen configuration recovers 93--101\% of the improvement achieved by greedy Bayesian information gain. The model-based rules earn their place by finding those configurations on every scenario family without tuning, where an empirically selected static design can be wrong by a factor of two. Variance-based sampling fails only when computed in physical units under amplitude-proportional noise, and matches information gain once normalised. Greedy information gain is beaten at high noise by the simplest informed design. Credible intervals fail by grid quantisation, which refinement repairs, and by background-model error, which it does not. We recommend that comparisons of acquisition strategies include a competent static design, state acquisition criteria in noise units, and report coverage with its causes separated; and we identify an absolute noise floor and action costs as the changes needed for the environment to reward adaptivity.
+We have presented an open environment for sequential geophysical measurement selection with budget accounting, leakage-controlled scenario families and calibration-aware metrics, and used it to benchmark seven acquisition policies. Informed policies are much better than random selection or a conventional fixed grid, but most of that advantage is the value of measuring at informative configurations and very little of it is the value of adapting to data: a single well-chosen configuration recovers 93--101\% of the improvement achieved by greedy Bayesian information gain. The model-based rules earn their place by finding those configurations on every scenario family without tuning, where an empirically selected static design can be wrong by a factor of two. Variance-based sampling fails only when computed in physical units under amplitude-proportional noise, and matches information gain once normalised. Greedy information gain is beaten at high noise by the simplest informed design. Credible intervals fail by grid quantisation, which refinement repairs, and by background-model error, which it does not. We recommend that comparisons of acquisition strategies include a competent static design, state acquisition criteria in noise units, and report coverage with its causes separated; and we release a second task version with a noise floor in which the best configuration depends on the target and greedy rules leave a measurable margin to an informed static design.
 
 \section{Code and data availability}
 
-The environment, the benchmark scripts for the original four policies and their result files are released under the MIT License at https://github.com/TigerAIGPT/new-scientific-ai-evaluation- (folder \texttt{em-measurement-selection/}). The scripts and per-scenario result files for the additional baselines, the four-seed paired analysis, the sensitivity blocks, the refined-grid and extended-action runs are in the subfolder \texttt{em-measurement-selection/revision/} (\texttt{rev\_common.py}, \texttt{run\_main.py}, \texttt{run\_sens.py}, \texttt{run\_variants.py}, \texttt{run\_probes.py}, \texttt{analyze\_main.py}). All experiments use synthetic data generated by the code.
+The environment, the benchmark scripts for the original four policies and their result files are released under the MIT License at https://github.com/TigerAIGPT/new-scientific-ai-evaluation- (folder \texttt{em-measurement-selection/}). The scripts and per-scenario result files for the additional baselines, the four-seed paired analysis, the sensitivity blocks, the refined-grid and extended-action runs are in the subfolder \texttt{em-measurement-selection/revision/} (\texttt{rev\_common.py}, \texttt{run\_main.py}, \texttt{run\_sens.py}, \texttt{run\_variants.py}, \texttt{run\_probes.py}, \texttt{analyze\_main.py}). Task version 2 is in \texttt{em-measurement-selection/revision/v2.py}. The language-model experiments are in \texttt{llm-acquisition-policy/} (harness, prompts, per-scenario results of Experiment 1) and \texttt{llm-acquisition-policy/revision/ablation/} (episode driver and the 40 logged action sequences of Experiment 2). All experiments use synthetic data generated by the code.
 
+\section{Declarations}
 
-\section{Declaration of generative AI and AI-assisted technologies}
-During the preparation of this work the author used AI coding and writing assistants, including Claude (Anthropic), to implement and run the experiments, to analyse the results, and to draft and revise the text. The author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+\textbf{Competing interests.} The author is the owner of Converge AI Group LLC. No funding was received for this work.
 
-\section{Declaration of competing interest}
-The author is affiliated with Converge AI Group LLC. The author declares no other competing interests.
+\textbf{Use of AI tools.} The author used AI coding and writing assistants, including Claude (Anthropic), to implement and run the experiments, to analyse the results, and to draft and revise the text. The author reviewed the content and takes full responsibility for it.
+
 \section{References}
 
 \begin{itemize}
@@ -367,6 +451,8 @@ The author is affiliated with Converge AI Group LLC. The author declares no othe
   Foster, A., Ivanova, D. R., Malik, I., and Rainforth, T. (2021). Deep adaptive design: Amortizing sequential Bayesian experimental design. \emph{Proceedings of the 38th International Conference on Machine Learning}, PMLR 139, 3384--3395.
 \item
   Houlsby, N., Huszár, F., Ghahramani, Z., and Lengyel, M. (2011). Bayesian active learning for classification and preference learning. arXiv:1112.5745.
+\item
+  Krishnamurthy, A., Harris, K., Foster, D. J., Zhang, C., and Slivkins, A. (2024). Can large language models explore in-context? arXiv:2403.15371.
 \item
   Lewis, D. D., and Gale, W. A. (1994). A sequential algorithm for training text classifiers. \emph{Proceedings of SIGIR 1994}, 3--12.
 \item
