@@ -1,6 +1,6 @@
 # EGU General Assembly 2027 — abstract texts (plain text, ready to paste)
 
-Author: Hu Li, Converge AI Group LLC, East Palo Alto, CA, USA
+Author: Hu Li, Independent Researcher, East Palo Alto, CA, USA
 
 ---
 
@@ -11,6 +11,8 @@ Geophysical surveys are sequential decisions under a measurement budget, but pro
 We benchmark seven policies over four scenario seeds. Greedy Bayesian information gain reaches a mean depth error of 4.4 m at 25 measurements against 12.2 m for random selection. A non-adaptive design that repeats one configuration chosen on a separate training family reaches 4.9 m and captures 93–101% of that improvement; paired intervals for the difference include zero at every budget. The model-based rules earn their place through robustness: the best single configuration differs between scenario families, its empirical selection is nearly a coin flip, and the wrong choice costs up to a factor of two.
 
 Predictive-variance sampling fails completely (35 m, one configuration in 100% of picks) only when the variance is left in physical units under amplitude-proportional noise; expressed in noise units it matches information gain. Greedy information gain is not uniformly best: at 10% noise the single-configuration design beats it by 7 m. Credible intervals fail in two separable ways — grid quantization, which a refined grid repairs (depth coverage 0.55 to 0.96), and background-model error, which it does not.
+
+A second task version with an absolute noise floor makes the best configuration depend on the target, yet a single well-chosen configuration still beats greedy information gain by up to a factor of two, which measures the margin left for planning methods. Two language-model agents connected through the same interface behaved differently: one performed like random selection, the other learned the informative configurations within about ten steps.
 
 We conclude that comparisons of acquisition strategies should include a competent static design, state criteria in noise units, and report coverage with its causes separated. Code and per-scenario results are open.
 
@@ -28,12 +30,14 @@ The model retains skill under every protocol. What changes is how much of the he
 
 ---
 
-## C. Can a language-model agent choose geophysical measurements? Two agents on one benchmark
+## C. Credible intervals that survive a wrong background: joint nuisance estimation and survey design in electromagnetic sounding
 
-We evaluate language-model agents as acquisition policies in an open benchmark for sequential electromagnetic measurement selection. The agent sees the measurement history and a textual posterior summary and picks the next configuration; it has no access to the forward model.
+Bayesian estimates of a buried conductive target from electromagnetic soundings are usually computed with the host structure fixed at an assumed value. In a controlled benchmark for sequential frequency-domain soundings over a layered earth, a 20% error in the assumed background resistivity left point estimates usable but destroyed the uncertainty statements: 90% credible intervals for target depth covered the truth in as few as one case in ten, and refining the estimator grid did not help.
 
-In a 120-scenario run through an API with a fixed prompt, one model performed at the level of random selection (12.8 m mean depth error at 25 measurements against 11.2 m for random and 4.3 m for greedy information gain) and 2.6 times worse than a rule that simply repeats one well-chosen configuration. That rule uses no model at decision time, so the gap is not explained by the missing forward model. Per-step actions were not retained, and the prompt contained advice that is wrong for this task.
+We test the standard remedy, treating the background as a nuisance parameter and marginalising it, and ask what it does to the choice of measurements. A single extra parameter, a common scale on the background resistivities, is added to the grid posterior and compared with the fixed-background estimator on identical data, across six acquisition policies and nine generator conditions.
 
-In a second experiment a newer model, run as a tool-using agent on 20 of the same scenarios with every action logged, behaved differently: it explored for a few steps and then concentrated on the informative configurations (40% of its first five picks, 96% of its last five), reaching 4.9 m against 13.5 m for random selection on those scenarios. Removing the misleading advice changed its error by less than 1.5 m, with intervals including zero.
+Joint estimation restores depth coverage to 0.95 or above in every condition, including four in which the true error lies outside the nuisance family (one layer only, the weathered-layer thickness, or the target thickness). Under a 20% background error it reduces the mean depth error of a two-configuration design from 18.8 m to 6.5 m; when the assumed background is in fact correct it costs 0.4 m.
 
-The two agents differ in model and interface together, so the contrast is not attributable to either alone. The benchmark separates the two outcomes clearly, and shows that even the successful agent only matches, after an exploration phase, what a one-line rule achieves from the first measurement.
+The remedy changes which survey is best. Repeating a single configuration, the strongest simple design when the background is known, becomes one of the weakest when it is not (5.0 m to 7.7 m), because one configuration cannot separate the background from the target. Two configurations suffice, and greedy information gain computed on the joint model adds nothing measurable beyond them.
+
+Calibration under model error is achievable at low cost in this setting, provided the survey is designed for the parameters one admits not knowing.

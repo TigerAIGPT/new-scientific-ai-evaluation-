@@ -1,10 +1,9 @@
-# Converge AI Group — Scientific-AI Evaluation Studies: Code
+# Scientific-AI Evaluation Studies: Code
 
-Code for three evaluation studies of scientific-AI methods, released by
-Converge AI Group LLC. Each study lives in its own folder with its own
+Code for three evaluation studies of scientific-AI methods. Each study lives in its own folder with its own
 README, run instructions, and the result files behind the papers' tables.
 
-**Author:** Hu Li, Converge AI Group LLC — office@convergeaigroup.com
+**Author:** Hu Li, independent researcher — HuLiLoveLife@gmail.com
 
 ## The studies
 
@@ -63,7 +62,7 @@ cost.
 
 ## License
 
-Code released under the MIT License. © 2026 Converge AI Group LLC.
+Code released under the MIT License. © 2026 Hu Li.
 See `LICENSE`.
 
 ## Revision (December 2026)
@@ -86,3 +85,11 @@ The revised papers are in `papers/`. Material added for the revision:
   the 40 logged action sequences and the analysis.
 - `figures/` — figure script and the four figures used in the revised papers (the script's input
   and output paths are absolute and need adjusting before a rerun).
+
+### Current set of papers (9 December 2026)
+
+1. `papers/Paper A` — environment and benchmark, now including task version 2 (noise floor) and the language-model agent experiments.
+2. `papers/Paper B` — spatial leakage in prospectivity evaluation.
+3. `papers/Paper C` — credible intervals under background-model error (joint nuisance estimation); code in `em-measurement-selection/revision/joint_background/`.
+
+The earlier stand-alone LLM-agent paper is kept in `papers/archive/`. Task version 2 is in `em-measurement-selection/revision/v2/`.
