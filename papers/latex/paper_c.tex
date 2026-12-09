@@ -1,0 +1,307 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{fontspec}\setmainfont{DejaVu Serif}\setmonofont[Scale=0.85]{DejaVu Sans Mono}
+\usepackage{longtable,booktabs,array,graphicx,calc,microtype,lineno}
+\usepackage[hidelinks]{hyperref}
+\setcounter{secnumdepth}{0}\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}\setlength{\tabcolsep}{3pt}
+\providecommand{\tightlist}{\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\sloppy
+\title{A Language-Model Agent as an Acquisition Policy for Sequential Geophysical Measurement Selection}
+\author{Hu Li\\ \small Converge AI Group LLC, East Palo Alto, CA, USA\\ \small Correspondence: office@convergeaigroup.com}
+\date{December 2026}
+\begin{document}\maketitle
+\section{Abstract}
+
+Large language models (LLMs) are increasingly proposed as decision-making agents in scientific workflows, including experimental design, but they are seldom evaluated on sequential measurement-selection tasks against simple baselines under held-out conditions. We evaluate an LLM agent as the acquisition policy in an open benchmark for sequential geophysical measurement selection, in which a policy chooses frequency-domain electromagnetic sounding configurations to localize a conductive layer under a measurement budget. The agent (claude-sonnet-5, via API, one fixed prompt) sees the measurement history and a textual summary of a grid posterior, and picks the next configuration from 16. It has no access to the forward model. The protocol is that of the benchmark: 120 scenarios from a family held out in depth and resistivity, matched noise streams, budgets of 10, 15 and 25. At budget 25 the agent\textquotesingle s mean depth error is 12.80 m, against 11.20 m for random selection, 14.17 m for a conventional fixed grid, 4.33 m for greedy Bayesian information gain, and 5.00 m for a rule that repeats one configuration chosen on a separate training family. Paired intervals show the agent to be indistinguishable from random selection at every budget, better than the fixed grid at budgets 10 and 15 only, and worse than every informed policy by 6 to 11 m. The comparison with the one-configuration rule is the instructive one: the gap is not explained by the agent\textquotesingle s lack of a forward model, since that rule uses none at decision time; what the agent lacks is knowledge of which configurations are informative, and it did not acquire it from the feedback available in its context. Two caveats bound that result: the prompt tells the agent that a new configuration usually carries more information than a repeat, which is false in this environment, and per-step actions were not retained. A second experiment addresses both for a different agent. Claude Fable 5.2, run as a tool-using agent on 20 of the same scenarios with every action logged, explores for the first few steps and then concentrates on the informative configurations (40\% of its first five picks, 96\% of its last five), reaching 4.86 m at budget 25 against 13.51 m for random selection and 3.57 m for the one-configuration rule on those scenarios. Removing the advice sentence changes its depth error by less than 1.5 m at any budget, with intervals including zero. The two agents differ in model and interface together, so the contrast between them is not attributable to either alone. The first run required 26.6 API calls and \$0.33 per episode (\$39.75 in total) and about 168 s of wall time per episode, against milliseconds for every other policy. A first-reply parse failure rate of 6.5\% was absorbed by a single retry with no fallback actions.
+
+\textbf{Keywords:} LLM agents; sequential experimental design; active learning; electromagnetic methods; benchmark; in-context exploration
+
+\section{1. Introduction}
+
+The companion paper (Li, 2026; "Paper A") introduces an open environment for sequential geophysical measurement selection and benchmarks seven acquisition policies on the task of localizing a conductive layer with frequency-domain electromagnetic (FDEM) soundings. Given current interest in language-model agents for scientific work (Boiko et al., 2023; Wang et al., 2026), a natural question is where such an agent falls on the same scale. In that environment an acquisition policy is any object with a \texttt{select(observations)} method, so an LLM agent can be placed in the identical benchmark --- same scenarios, same noise streams, same budgets, same scoring --- with no change of protocol.
+
+This paper reports that comparison for one agent configuration: a general-purpose model with one fixed prompt. At each step the agent receives the measurement history and a summary of the current grid posterior over target depth and resistivity, and must answer with one action. It cannot evaluate candidate measurements against the forward model.
+
+The baselines matter for how the result is read. Paper A shows that in this environment most of the advantage of principled design comes from measuring at a small set of informative configurations, and that a non-adaptive rule which repeats a single well-chosen configuration performs almost as well as greedy Bayesian information gain. The agent is therefore compared here not only with random selection and with information gain, but with that one-configuration rule. The outcome is that the agent performs like random selection and about 2.6 to 2.7 times worse than the one-configuration rule. Because the rule involves no computation at decision time, the agent\textquotesingle s shortfall cannot be attributed to the absence of a forward model. It reflects not knowing where the information is, and not finding out.
+
+We are explicit about what this study is not. It is not a claim about LLM agents in field survey design: the environment is a minimal synthetic task, and the main run tested one model with one prompt. It also has a confound, identified on re-reading the prompt and disclosed in Section 4.2, whose size we have not measured by ablation: the prompt contains a sentence of strategy advice that is wrong for this environment. The study is a controlled measurement of one configuration, with its limits stated.
+
+Section 7 adds a second experiment that the first could not provide: a different, current model run as a tool-using agent on a subset of the same scenarios, with every action logged and with the prompt tested both with and without that sentence. Its outcome is different --- that agent learns the informative configurations from feedback and approaches the informed policies --- and the paper reports both without merging them.
+
+\section{2. Related work}
+
+\textbf{The benchmark.} Paper A defines the environment, the scenario families with disjoint depth and resistivity bands, the grid-posterior estimator, the reference policies and the protocol used here unchanged. Its reference results on the test family at budget 25 for seed 20261207 are given with the agent\textquotesingle s in Table 3.
+
+\textbf{LLM agents in experimental loops.} Boiko et al. (2023) demonstrate a language-model system that plans and executes chemistry experiments. MineralExp (Wang et al., 2026) benchmarks LLM agents on choosing geochemical experiments to test a hypothesis in mineral exploration and reports that agents tend to propose more experiments than needed. Neither evaluates sequential selection under a budget against classical design baselines.
+
+\textbf{In-context exploration.} Whether a language model can explore --- try options, observe outcomes and concentrate on what works --- has been studied directly in bandit settings; Krishnamurthy et al. (2024) find that models explore robustly only with substantial prompt support such as summarised interaction histories. The present task has the same structure at its core: the reward for each configuration can be inferred from the entropy reported after each measurement.
+
+\textbf{Bayesian experimental design and active learning.} The principled reference in the benchmark is greedy expected information gain (Lindley, 1956; Chaloner and Verdinelli, 1995; MacKay, 1992). Uncertainty sampling (Lewis and Gale, 1994; Settles, 2009) is the classical heuristic counterpart.
+
+\section{3. Environment and protocol}
+
+We summarise what is needed here; Paper A is the full description. The earth is 1D and layered (15 m weathered layer at 80 Ω·m, host at 300 Ω·m, basement at 1000 Ω·m) with one conductive layer 8 m thick whose top depth and resistivity are unknown. Responses are computed with empymod 2.6.1 (Werthmüller, 2017); the measured quantity is the complex vertical magnetic field. An action is an (offset, frequency) pair from offsets \{10, 20, 40, 80\} m and frequencies \{100, 400, 1600, 6400\} Hz. Each measurement costs one unit. Observations carry complex Gaussian noise with standard deviation equal to 3\% of the response magnitude. The estimator is a grid posterior over depth (20--90 m in 5 m steps) and resistivity (8 log-spaced values from 1 to 30 Ω·m); scoring uses the posterior mode for point errors and marginal 90\% intervals for coverage.
+
+All results are on the test family (depth 55--90 m, resistivity 7--20 Ω·m), held out in both bands from the training family, with 120 scenarios from master seed 20261207 and per-scenario noise streams seeded 1000 + \emph{i}. Reference-policy results are computed on the identical scenarios and noise streams. The reference policies are those of Paper A: random selection; a fixed survey grid; predictive-variance sampling in raw field units and in noise units; a static rule repeating one configuration selected on the training family, which is (80 m, 6400 Hz); a static batch design computed under the prior; and greedy information gain.
+
+\section{4. The LLM agent policy}
+
+\subsection{4.1 Interface}
+
+After each measurement the state is rendered as text: (i) the history, one line per measurement giving the action index, its offset and frequency, and the observed real and imaginary parts; (ii) a posterior summary giving the posterior-mode depth and resistivity, the posterior-mean depth, the 90\% credible intervals for depth and resistivity, and the posterior entropy in nats together with its value under the uniform prior; and (iii) the number of measurements used and remaining. The agent is asked for at most two short sentences of reasoning followed by a final line \texttt{ACTION:\ \textless{}index\textgreater{}} with an index from 0 to 15. A reply from which no valid action can be parsed is a parse failure; the protocol allows one retry, in which the format requirement is restated, and if that also fails the policy executes a fallback action (the raw maximum-variance choice) and the event is counted.
+
+The entropy line makes the task learnable in context in principle. After each measurement the agent can see how much the entropy fell, and so which configurations are informative; the history shows which configuration produced each change.
+
+\subsection{4.2 Prompt}
+
+The prompt is a fixed scaffold (\texttt{prompt\_template.txt}, sha256 \texttt{26229829fb31ab2f…}; the full hash is in the run metadata), identical for every call. It states the task, the known background model, the plausible ranges of the unknowns, the 3\% relative noise, the budget and scoring, the 16 actions, and the reply format. It does not mention information gain or any reference policy.
+
+It does contain one sentence of strategy advice: \emph{"You may repeat a configuration, but a repeat only averages down noise; a new configuration usually carries more information."} This was written as generic guidance. In this environment it is wrong: the best-performing policies concentrate 73--100\% of their measurements on one configuration, and repetition is exactly what works. An earlier version of this paper described the prompt as containing no strategy advice; that description was inaccurate. The sentence plausibly pushes the agent toward spreading its measurements across configurations, which is what random selection does and what performs poorly here. We did not run the agent without the sentence, so its effect is not separated from the model\textquotesingle s own tendencies, and every result below is conditional on it.
+
+\subsection{4.3 Model and decoding}
+
+The model is claude-sonnet-5 (Anthropic), accessed through the Messages API, with a maximum completion length of 1024 tokens. No temperature was set, because the API rejected requests that set one for this model; the run metadata record \texttt{"temperature":\ null}. Replies are therefore not reproducible bit for bit, although the environment, scenarios and noise streams are seed-locked. Calls, prompt tokens, completion tokens and cost are taken from the API\textquotesingle s usage fields at list prices of \$3.00 per million input tokens and \$15.00 per million output tokens.
+
+\section{5. Experiments}
+
+\subsection{5.1 Pilot and the completion-length failure}
+
+A 30-scenario pilot with a completion cap of 300 tokens exposed a configuration flaw: many replies were truncated before the action line, 69.6\% of steps failed first parse and 21.2\% ended in the fallback action, so the pilot\textquotesingle s result partly measured the fallback policy rather than the agent. Raising the cap to 1024 on a single scenario reduced parse failures from 17 to 2 and fallbacks from 8 to 0. The cap was raised for all later runs with the prompt unchanged. An 8-scenario validation run then had 17 first-parse failures in 200 steps, all recovered by the retry, and no fallbacks. Pilot results are not reported as agent results; the pilot and validation outputs are in the repository (\texttt{results\_pilot30.json}, \texttt{results\_validation8.json}).
+
+\subsection{5.2 Full run}
+
+The full evaluation covers all 120 test scenarios. It was executed in checkpointed chunks with per-scenario results written as they completed; scenarios are generated deterministically by index and the aggregates are computed over the completed checkpoint. The checkpoint retains each scenario\textquotesingle s scores and usage accounting at the three budgets. It does not retain the per-step actions or reply texts.
+
+\subsection{5.3 Statistics}
+
+The agent and every reference policy are scored on the same 120 scenarios, so comparisons are paired. For each budget and each reference policy we report the mean difference in depth error, a percentile-bootstrap 95\% interval (10,000 resamples of scenarios) and a Wilcoxon signed-rank \emph{p}-value. Twenty-one comparisons are shown without multiplicity correction; isolated \emph{p}-values near 0.05 should be read accordingly.
+
+\section{6. Results}
+
+\subsection{6.1 Headline comparison}
+
+\textbf{Table 1.} Budget 10 (120 test scenarios, 3\% noise, seed 20261207).
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Policy & Depth err mean (m) & Depth err median (m) & Post.-mean depth err (m) & Res factor err (×) & Depth cov. @90\% & Res cov. @90\% & Mean 90\% depth width (m) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 19.30 & 14.29 & 10.39 & 2.10 & 1.00 & 0.96 & 57.7 \\
+fixed grid & 24.72 & 17.92 & 12.11 & 1.87 & 1.00 & 0.97 & 65.4 \\
+variance (raw) & 34.64 & 32.28 & 17.07 & 6.42 & 1.00 & 1.00 & 70.0 \\
+variance (noise-normalised) & 7.22 & 4.06 & 6.21 & 1.33 & 0.97 & 0.93 & 34.0 \\
+static, one configuration & 6.28 & 3.88 & 5.29 & 1.37 & 0.98 & 0.95 & 34.3 \\
+static, batch design & 8.43 & 6.00 & 6.78 & 1.36 & 0.99 & 0.93 & 38.8 \\
+greedy information gain & 6.36 & 4.02 & 5.65 & 1.32 & 0.98 & 0.92 & 35.0 \\
+\textbf{LLM agent} & 17.13 & 13.09 & 10.15 & 1.73 & 0.99 & 0.99 & 56.8 \\
+\end{longtable}}
+
+\textbf{Table 2.} Budget 15.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Policy & Depth err mean (m) & Depth err median (m) & Post.-mean depth err (m) & Res factor err (×) & Depth cov. @90\% & Res cov. @90\% & Mean 90\% depth width (m) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 16.20 & 13.01 & 9.41 & 1.99 & 1.00 & 0.97 & 54.2 \\
+fixed grid & 19.58 & 15.38 & 10.89 & 1.83 & 1.00 & 0.99 & 58.0 \\
+variance (raw) & 34.06 & 32.99 & 17.08 & 7.08 & 1.00 & 1.00 & 70.0 \\
+variance (noise-normalised) & 5.12 & 3.73 & 4.89 & 1.25 & 0.97 & 0.90 & 29.0 \\
+static, one configuration & 4.85 & 3.12 & 4.84 & 1.27 & 0.98 & 0.93 & 30.5 \\
+static, batch design & 6.51 & 4.55 & 5.70 & 1.28 & 0.99 & 0.91 & 31.8 \\
+greedy information gain & 5.28 & 4.06 & 4.84 & 1.25 & 0.97 & 0.90 & 29.1 \\
+\textbf{LLM agent} & 12.92 & 9.24 & 8.56 & 1.68 & 0.98 & 0.98 & 50.8 \\
+\end{longtable}}
+
+\textbf{Table 3.} Budget 25.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Policy & Depth err mean (m) & Depth err median (m) & Post.-mean depth err (m) & Res factor err (×) & Depth cov. @90\% & Res cov. @90\% & Mean 90\% depth width (m) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 11.20 & 8.83 & 8.73 & 1.60 & 0.99 & 0.94 & 50.0 \\
+fixed grid & 14.17 & 10.96 & 8.86 & 1.64 & 0.99 & 0.97 & 51.6 \\
+variance (raw) & 35.98 & 33.32 & 17.06 & 6.73 & 1.00 & 1.00 & 70.0 \\
+variance (noise-normalised) & 4.14 & 3.34 & 3.89 & 1.24 & 0.95 & 0.78 & 21.9 \\
+static, one configuration & 5.00 & 3.10 & 4.75 & 1.29 & 0.96 & 0.82 & 24.5 \\
+static, batch design & 5.49 & 3.83 & 4.49 & 1.25 & 0.97 & 0.79 & 24.6 \\
+greedy information gain & 4.33 & 3.66 & 3.91 & 1.22 & 0.95 & 0.81 & 21.8 \\
+\textbf{LLM agent} & 12.80 & 9.07 & 8.56 & 1.58 & 0.98 & 0.97 & 50.6 \\
+\end{longtable}}
+
+\includegraphics[width=\linewidth]{media_paper_c/7c9939f200e94bc955ae4bd991c313c19560db94.png}
+
+\textbf{Figure 1.} Mean depth error against budget for the agent and four reference policies on the 120 shared scenarios. Bars are bootstrap 95\% intervals for each mean; points are offset horizontally for legibility.
+
+\textbf{Table 4.} Paired differences in mean depth error (m), agent minus reference policy, with bootstrap 95\% intervals and Wilcoxon signed-rank \emph{p}-values. Negative values favour the agent.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.340\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}@{}}
+\toprule\noalign{}
+Agent minus \ldots{} & B = 10 & B = 15 & B = 25 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+variance (raw) & -17.51 {[}-21.84, -13.28{]}; p \textless{} 0.001 & -21.14 {[}-25.39, -16.77{]}; p \textless{} 0.001 & -23.18 {[}-27.46, -19.03{]}; p \textless{} 0.001 \\
+fixed grid & -7.59 {[}-11.77, -3.43{]}; p \textless{} 0.001 & -6.65 {[}-10.45, -2.93{]}; p \textless{} 0.001 & -1.37 {[}-4.25, +1.56{]}; p 0.12 \\
+random & -2.18 {[}-5.76, +1.52{]}; p 0.18 & -3.28 {[}-6.43, +0.02{]}; p 0.034 & +1.60 {[}-1.22, +4.55{]}; p 0.47 \\
+static, batch design & +8.70 {[}+5.65, +11.85{]}; p \textless{} 0.001 & +6.41 {[}+3.76, +9.20{]}; p \textless{} 0.001 & +7.31 {[}+5.10, +9.59{]}; p \textless{} 0.001 \\
+variance (noise-normalised) & +9.91 {[}+7.01, +12.99{]}; p \textless{} 0.001 & +7.81 {[}+5.51, +10.24{]}; p \textless{} 0.001 & +8.65 {[}+6.52, +10.95{]}; p \textless{} 0.001 \\
+static, one configuration & +10.85 {[}+7.89, +13.81{]}; p \textless{} 0.001 & +8.08 {[}+5.70, +10.59{]}; p \textless{} 0.001 & +7.80 {[}+5.21, +10.38{]}; p \textless{} 0.001 \\
+greedy information gain & +10.76 {[}+7.85, +13.74{]}; p \textless{} 0.001 & +7.64 {[}+5.32, +10.15{]}; p \textless{} 0.001 & +8.46 {[}+6.29, +10.76{]}; p \textless{} 0.001 \\
+\end{longtable}}
+
+Tables 1--3 give the full metric set and Table 4 the paired comparisons. Three statements are supported.
+
+\textbf{The agent is indistinguishable from random selection.} Its mean depth error is 2.2 m lower at budget 10, 3.3 m lower at budget 15 and 1.6 m higher at budget 25; all three intervals include zero. The budget-15 difference has a Wilcoxon \emph{p} of 0.034, which among 21 uncorrected comparisons is not evidence of an effect.
+
+\textbf{It is better than the fixed grid early, and far better than raw variance sampling.} Against the fixed grid the agent is 7.6 m and 6.7 m better at budgets 10 and 15, with intervals excluding zero, and 1.4 m better at budget 25, with an interval that includes zero. Against raw variance sampling --- which Paper A shows to be degenerate, selecting one uninformative configuration throughout --- it is 18 to 23 m better.
+
+\textbf{It is far worse than every informed policy.} The agent\textquotesingle s error is 2.4 to 3.0 times that of greedy information gain and 2.6 to 2.7 times that of the one-configuration rule, with differences of 7 to 11 m whose intervals are far from zero at every budget. The rule that it loses to requires no model, no posterior and no computation during the episode: it measures at (80 m, 6400 Hz) every time.
+
+The agent\textquotesingle s error barely changes between budgets 15 and 25 (12.92 m to 12.80 m) while random selection continues to improve (16.20 m to 11.20 m). Ten additional measurements chosen by the agent added almost nothing. Without the action record we cannot say what those measurements were.
+
+\subsection{6.2 Intervals}
+
+At budget 25 the 90\% intervals that accompany the agent\textquotesingle s data have depth coverage 0.98 and mean width 50.6 m. Random selection gives 0.99 and 50.0 m. The intervals are produced by the same grid posterior for every policy, and what distinguishes policies is how informative their data are; the agent\textquotesingle s data are about as informative as random data, so its intervals are about as wide. Greedy information gain yields intervals less than half as wide (21.8 m) with depth coverage 0.95. An earlier version of this paper described the agent as well calibrated; a coverage of 0.98 at a nominal 0.90 with 50 m intervals is better described as uninformative, and it is not a property of the agent.
+
+\subsection{6.3 Reliability of the interface}
+
+Across the run\textquotesingle s 3,000 decision steps, 195 first replies (6.5\%) failed to parse. Every one was recovered by the single retry, and no fallback action was executed, so all 3,000 measurements were chosen by the agent. Failures accumulate late in episodes: 8 within the first 10 steps, 45 by step 15, 195 by step 25. The mean completion was 477 tokens per call, well beyond the two short sentences requested, and with the history growing by a line per step the cause is more likely to lie in long replies meeting the completion cap than in the format itself; reply texts were not retained to confirm this.
+
+\subsection{6.4 Cost}
+
+The run made 3,195 API calls (26.6 per episode) and consumed 5.63 million prompt tokens and 1.52 million completion tokens --- 46,932 and 12,699 per episode --- at a measured cost of \$0.3313 per episode and \$39.75 in total, with a mean wall time of 168 s per episode, dominated by API latency. The reference policies take between about 0.01 s and 0.1 s per episode on one CPU core. The agent is thus three to four orders of magnitude slower than the policies that outperform it, and it is the only one with a marginal monetary cost.
+
+\section{7. A second agent, with logged actions and a prompt ablation}
+
+The run of Section 6 leaves two questions open: what the agent actually selected, and whether the advice sentence in the prompt mattered. We did not have API access to rerun the original model for this revision, so neither can be answered for that agent. We ran a second, smaller experiment that answers both for a different agent, and we keep it strictly separate from the first.
+
+\textbf{Setup.} The model is Claude Fable 5.2 (\texttt{claude-fable-5-2}), run in December 2026 as a tool-using agent rather than through single API calls. Each episode is played by a fresh agent instance with no memory of other episodes. The instance reads the state by running a command that prints the same fixed prompt, filled in exactly as in Section 4.1, and submits its choice by running the command again with an action index; it was instructed to use nothing else, to decide from the printed text alone, and to reason in at most two sentences. The environment, scenarios and noise streams are those of the benchmark: the first 20 of the 120 test scenarios (indices 0--19), each played twice, once with the original prompt and once with \texttt{prompt\_template\_nohint.txt}, in which the advice sentence is replaced by "You may repeat a configuration." Instances were not told that two prompt versions existed. Every action was logged. This gives 40 episodes and 1,000 logged decisions.
+
+The interface differs from Section 4 in ways that matter: the model is a different and newer one; it runs inside an agent harness with its own system prompt; there is no completion cap and no parse step, so the failure mode of Section 5.1 cannot occur; and there is no per-call cost accounting. Each episode used about 100,000 tokens and one to four minutes. Tool-call counts are available for 29 episodes, and each shows exactly 26 calls (one read and 25 submissions); for the other 11 the record was lost when the session\textquotesingle s usage limit was reached immediately after the final action. Most instances reported one small departure from the instructions, piping a command\textquotesingle s output through a text filter once.
+
+\textbf{Table 5.} Mean depth error (m) on the 20 shared scenarios (test family, seed 20261207, indices 0--19). Reference policies and the Section 6 agent are restricted to the same scenarios.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.340\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}>{\raggedleft\arraybackslash}p{0.198\linewidth}@{}}
+\toprule\noalign{}
+Policy (same 20 scenarios) & B = 10 & B = 15 & B = 25 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+random & 19.94 & 18.46 & 13.51 \\
+fixed grid & 31.82 & 22.23 & 17.53 \\
+claude-sonnet-5, API run (Section 6) & 13.57 & 10.33 & 10.23 \\
+\textbf{Claude Fable 5.2, prompt with advice} & 9.25 & 6.31 & 4.86 \\
+\textbf{Claude Fable 5.2, prompt without advice} & 7.74 & 5.77 & 4.43 \\
+variance (noise-normalised) & 8.70 & 7.20 & 4.78 \\
+greedy information gain & 7.64 & 6.35 & 4.34 \\
+static, one configuration & 6.12 & 5.33 & 3.57 \\
+\end{longtable}}
+
+\textbf{Accuracy.} With the original prompt, the Fable agent\textquotesingle s mean depth error is 9.25 m, 6.31 m and 4.86 m at budgets 10, 15 and 25 (Table 5). That is far better than random selection on the same scenarios (by 10.7, 12.2 and 8.6 m; bootstrap 95\% intervals 3.5--18.4, 6.1--18.4 and 3.5--14.4 m) and, at budget 25, within 1.3 m of the one-configuration rule (interval −0.3 to 2.8 m) and 0.5 m of greedy information gain. At budget 10 it is behind the one-configuration rule by 3.1 m (0.6 to 5.9 m). It is also better than the Section 6 agent on these scenarios by 4.0 m at budget 15 and 5.4 m at budget 25, with intervals excluding zero.
+
+\textbf{Table 6.} Share of the Fable agent\textquotesingle s picks falling on the two configurations that the informed policies use, (80 m, 6400 Hz) and (80 m, 1600 Hz), by five-step block, with two summaries of repetition (20 episodes per prompt).
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Prompt & Steps 1--5 & 6--10 & 11--15 & 16--20 & 21--25 & Distinct configurations per episode & Share of steps repeating an earlier configuration \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+with advice & 0.40 & 0.62 & 0.74 & 0.82 & 0.96 & 7.9 & 0.71 \\
+without advice & 0.55 & 0.67 & 0.74 & 0.85 & 0.92 & 6.7 & 0.76 \\
+\end{longtable}}
+
+\textbf{Behaviour.} Table 6 shows how that accuracy arises. The agent begins by sampling across the action space --- most often opening at (80 m, 400 Hz) or a mid-offset configuration --- and uses seven or eight distinct configurations per episode. It then concentrates: the share of its picks on the two configurations that the informed policies rely on rises from 0.40 in the first five steps to 0.96 in the last five. This is in-context exploration followed by exploitation, driven by the entropy feedback in the prompt, and it explains both the deficit at budget 10, which is the cost of exploring, and the near-parity at budget 25.
+
+\textbf{The advice sentence.} Removing it changes little. Without it the agent concentrates slightly sooner (0.55 against 0.40 in the first five steps) and uses fewer distinct configurations (6.7 against 7.9), which is the direction one would expect, but the paired differences in depth error are −1.5, −0.5 and −0.4 m at the three budgets with intervals that comfortably include zero (−6.9 to 5.3, −3.5 to 2.4 and −2.9 to 1.8 m). For this agent the advice is not what limits performance; the agent overrides it within a few steps on the evidence of the feedback.
+
+\textbf{What can and cannot be concluded.} The two agents differ in model, interface and completion limits at once, so the difference between them cannot be attributed to any one of these. The second experiment does not show that the advice sentence was harmless for the first agent, which may have been less able to override it. It does show that the outcome "an LLM agent performs like random selection on this task" is not a property of language-model agents in general: a current model, given the same prompt text, learned the informative configurations from feedback and approached the informed policies within 25 measurements.
+
+\section{8. Discussion}
+
+\textbf{What the gap measures.} It is tempting to read the factor-of-three gap between the agent and greedy information gain as the value of the forward-model computation that the agent lacks. The one-configuration rule rules that reading out. That rule closes almost the entire gap with no computation, because in this environment nearly all of the available information sits at one or two configurations. What separates the agent from the informed policies is knowing which ones. The informed policies get that knowledge from the forward model or from the training family. The agent could have obtained it in two ways. One is physical reasoning: the prompt gives the layer resistivities, the target depth range, the offsets and the frequencies, from which the sensitivity of long offsets and higher frequencies to a target at 55--90 m can be argued. The other is in-context learning: the entropy reported after each measurement reveals which configurations move the posterior. On the evidence of its accuracy, the first agent did neither to useful effect. The second agent did the latter: its action record shows a shift from sampling widely to repeating the two informative configurations within about ten steps (Table 6).
+
+\textbf{The role of the prompt.} The advice that a new configuration usually carries more information is a reasonable prior for experimental design in general and is false here. An agent that followed it would diversify, and diversified selection is what random selection does. The agent\textquotesingle s accuracy is what one would expect if it followed the advice, and the plateau after budget 15 is consistent with continued diversification over configurations already shown to be uninformative. For the first agent we cannot distinguish this from a model-intrinsic tendency, because the ablation was not run on that model. For the second agent the ablation shows no detectable effect: it overrides the advice on the strength of the feedback. The finding for the first agent is therefore best stated conditionally: with this prompt, it did not override misleading general advice. That is itself relevant to practice, since prompts written by non-specialists will contain reasonable-sounding advice of this kind.
+
+\textbf{Harness validity.} The largest threat to validity encountered was a generation parameter: a completion cap that in the pilot converted a fifth of the agent\textquotesingle s decisions into another policy\textquotesingle s decisions. Agent evaluations that do not count parse failures, retries and fallbacks as outcomes can report numbers that describe the harness. The same discipline applies to what is retained: this study kept scores and token counts but not actions, and several questions a reader will ask cannot now be answered from the record.
+
+\textbf{Where an agent could be useful.} Nothing here supports using a language model in place of a design computation where one is available: even the second agent only matches, after an exploration phase, what a one-line rule achieves from the first measurement, at a cost of about 100,000 tokens per episode. The more interesting open configurations are those in which the agent is given tools --- the ability to query the forward model or a per-configuration diagnostic --- or in which no forward model exists and the agent must learn configuration value from feedback alone. This benchmark can host both.
+
+\section{9. Limitations}
+
+\begin{enumerate}
+\tightlist
+\item
+  \textbf{Prompt confound.} The fixed prompt contains strategy advice that is incorrect for this environment (Section 4.2). The ablation was run only for the second agent (Section 7), not for the model of the main run.
+\item
+  \textbf{The two agents are not a controlled comparison.} They differ in model, interface, completion limits and sample size (120 scenarios against 20). The second experiment is small, was run once per prompt, relies on instructions rather than enforcement to keep the agent from inspecting the environment, and has no monetary cost accounting.
+\item
+  \textbf{No action record for the main run.} Per-step actions and reply texts were not retained in the released checkpoint, so that agent\textquotesingle s selection pattern, the content of its late-episode measurements and the cause of parse failures cannot be examined.
+\item
+  \textbf{One model, one prompt, one run.} Decoding was not seed-controlled and no replication of the agent run was made; the intervals in Table 4 reflect scenario sampling, not run-to-run variation of the model.
+\item
+  \textbf{One scenario seed.} The agent was run on seed 20261207 only; Paper A reports the reference policies over four seeds.
+\item
+  \textbf{Minimal task.} The environment is 1D and synthetic with 16 actions and, as Paper A documents, a dominant configuration; rankings need not transfer to field survey design.
+\item
+  \textbf{Interface.} The agent sees a compressed textual summary of the posterior and has no tools. The study measures this interface, not what the model could do with richer access.
+\item
+  \textbf{Cost basis.} Dollar figures use list prices at the time of the run; the model identifier denotes a provider-side version that may change.
+\item
+  \textbf{No sensitivity axes.} The agent was not run under Paper A\textquotesingle s noise, mismatch or family variations.
+\end{enumerate}
+
+\section{10. Conclusion}
+
+On a leakage-controlled benchmark for sequential geophysical measurement selection, a current LLM agent used as a drop-in acquisition policy with a fixed prompt performed at the level of random selection: statistically indistinguishable from it at every budget, better than a conventional fixed grid only at small budgets, and 2.4 to 3.0 times worse in depth error than greedy Bayesian information gain. It was also 2.6 to 2.7 times worse than a rule that repeats one configuration, which shows that the deficit lies in not identifying the informative measurements rather than in lacking a forward model. The prompt\textquotesingle s general advice to prefer new configurations is wrong for this task and may have contributed. A second, smaller experiment with a current model run as a tool-using agent gave a different outcome: with actions logged, that agent is seen to explore and then concentrate on the informative configurations, reaching 4.9 m at budget 25 against 13.5 m for random selection on the same 20 scenarios, and removing the advice made no detectable difference to it. Whether a language-model agent can serve as an acquisition policy here therefore depends on the model and the interface, and the benchmark distinguishes the two cases clearly. The first agent cost \$0.33 and 168 s per episode against negligible cost for every alternative. The benchmark, harness, prompt and per-scenario results are released together with a no-advice variant of the prompt (\texttt{prompt\_template\_nohint.txt}, prepared but not yet run) and a runner patched to log every action and reply, so that other models, the ablation, and tool-using interfaces can be measured under the same protocol.
+
+\section{Code and data availability}
+
+The agent harness (\texttt{llm\_policy.py}), the runner (\texttt{run\_paper\_c.py}), the fixed prompt (\texttt{prompt\_template.txt}, sha256 \texttt{26229829fb31ab2fa8c072e5c3a42fb54968fc5e7961fa384be7f262e0e55350}), the full-run results and the per-scenario checkpoint are released under the MIT License at https://github.com/TigerAIGPT/new-scientific-ai-evaluation- (folder \texttt{llm-acquisition-policy/}), with the environment in \texttt{em-measurement-selection/}. The paired analysis against all reference policies is \texttt{llm-acquisition-policy/revision/paired\_c.py}. The second experiment\textquotesingle s episode driver, the 40 logged action sequences and the analysis are in \texttt{llm-acquisition-policy/revision/ablation/} (\texttt{step.py}, \texttt{analyze\_abl.py}, \texttt{abl\_results.json}).
+
+
+\section{Declaration of generative AI and AI-assisted technologies}
+During the preparation of this work the author used AI coding and writing assistants, including Claude (Anthropic), to implement and run the experiments, to analyse the results, and to draft and revise the text. The author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+
+\section{Declaration of competing interest}
+The author is affiliated with Converge AI Group LLC. The author declares no other competing interests.
+\section{References}
+
+\begin{itemize}
+\tightlist
+\item
+  Boiko, D. A., MacKnight, R., Kline, B., and Gomes, G. (2023). Autonomous chemical research with large language models. \emph{Nature}, 624, 570--578.
+\item
+  Chaloner, K., and Verdinelli, I. (1995). Bayesian experimental design: A review. \emph{Statistical Science}, 10(3), 273--304.
+\item
+  Krishnamurthy, A., Harris, K., Foster, D. J., Zhang, C., and Slivkins, A. (2024). Can large language models explore in-context? arXiv:2403.15371.
+\item
+  Lewis, D. D., and Gale, W. A. (1994). A sequential algorithm for training text classifiers. \emph{Proceedings of SIGIR 1994}, 3--12.
+\item
+  Li, H. (2026). An open, reproducible environment for sequential geophysical measurement selection: Benchmarking acquisition policies for electromagnetic anomaly localization. Preprint, Converge AI Group LLC (companion paper).
+\item
+  Lindley, D. V. (1956). On a measure of the information provided by an experiment. \emph{Annals of Mathematical Statistics}, 27(4), 986--1005.
+\item
+  MacKay, D. J. C. (1992). Information-based objective functions for active data selection. \emph{Neural Computation}, 4(4), 590--604.
+\item
+  Settles, B. (2009). Active learning literature survey. Computer Sciences Technical Report 1648, University of Wisconsin--Madison.
+\item
+  Wang, B., Wang, M., Mi, Y., Xu, Y., Su, K., Xiao, L., Wu, C., Li, C., Li, X., Qiu, K.-F., and Yang, B. (2026). MineralExp: Benchmarking LLM agents for experimental design in real-world mineral exploration. arXiv:2611.17931.
+\item
+  Werthmüller, D. (2017). An open-source full 3D electromagnetic modeler for 1D VTI media in Python: empymod. \emph{Geophysics}, 82(6), WB9--WB19.
+\end{itemize}
+
+\end{document}
