@@ -3,7 +3,7 @@
 Code for three evaluation studies of scientific-AI methods. Each study lives in its own folder with its own
 README, run instructions, and the result files behind the papers' tables.
 
-**Author:** Hu Li, independent researcher — HuLiLoveLife@gmail.com
+**Author:** Hu Li — HuLiLoveLife@gmail.com
 
 ## The studies
 
@@ -85,6 +85,10 @@ The revised papers are in `papers/`. Material added for the revision:
   the 40 logged action sequences and the analysis.
 - `figures/` — figure script and the four figures used in the revised papers (the script's input
   and output paths are absolute and need adjusting before a rerun).
+  `run_nevada.py` / `results/nevada_results.json` — third experiment on public USGS data for Nevada, United
+  States (NURE-HSSR stream-sediment geochemistry against MRDS producers; gold and a critical-mineral group).
+  Inputs: `nure_nv_sediment.csv` and `mrds_nv.csv`, the Nevada extracts in github.com/ethannol/mineral-prospectivity
+  (`data/raw`), or the national files from mrdata.usgs.gov filtered to Nevada.
 
 ### Current set of papers (9 December 2026)
 

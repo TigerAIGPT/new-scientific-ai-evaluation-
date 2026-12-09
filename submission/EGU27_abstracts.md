@@ -1,6 +1,6 @@
 # EGU General Assembly 2027 — abstract texts (plain text, ready to paste)
 
-Author: Hu Li, Independent Researcher, East Palo Alto, CA, USA
+Author: Hu Li, East Palo Alto, CA, USA
 
 ---
 
@@ -25,6 +25,8 @@ Prospectivity models are usually validated with random splits, although neighbou
 The direction of the effect is robust; its size is not tightly determined. With five folds of about 40 positives, a fold-level bootstrap puts the 25 km ratio between 1.6 and 5.1. Replicate block partitions with shifted origins reproduce the gap but not the ordering among block sizes, so the apparent decline with block size in one tiling should not be read as a dose–response relationship.
 
 A second experiment on the source study's published occurrence and grid tables, with 11 independent partitions per protocol, shows the same pattern at much higher prevalence: PR-AUC 0.94 under random folds against 0.70 under 50 km blocks and 0.49 with a buffer, while ROC-AUC stays above 0.96. The random-fold estimate is also deceptively stable across partitions.
+
+A third experiment on public U.S. Geological Survey data for Nevada (stream-sediment geochemistry in 8,949 five-kilometre cells against producing sites) shows the same direction with a smaller ratio (in all 11 replicates for blocks of 50 km or more): PR-AUC 0.183 against 0.136 under 100 km blocks for gold, and 0.107 against 0.087 for a group of five critical minerals. The model there is weak, so there is little skill to inflate.
 
 The model retains skill under every protocol. What changes is how much of the headline number describes prediction on new ground. We recommend reporting a spatially blocked evaluation, PR-AUC, and fold-level spread.
 
