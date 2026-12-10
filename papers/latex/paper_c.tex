@@ -13,7 +13,7 @@
 \begin{document}\maketitle
 \section{Abstract}
 
-Bayesian estimates of a buried target from electromagnetic soundings are usually computed with the host structure held fixed at an assumed value. In a companion benchmark, a 20\% error in the assumed background resistivity left point estimates usable but destroyed the accompanying uncertainty statements: 90\% credible intervals for target depth covered the truth in as few as one case in ten, and refining the estimator grid did not help. Here we test the standard remedy, treating the background as a nuisance parameter and marginalising it, and we ask what it does to the choice of measurements. We add one nuisance dimension, a common scale factor on the background resistivities with a log-uniform prior over 0.7--1.4, to the grid posterior of the benchmark, and compare it with the fixed-background estimator on identical data across six acquisition policies, nine generator conditions and up to four scenario seeds. Joint estimation restores depth coverage to 0.95 or above in every condition, including four in which the true error lies outside the nuisance family (a change in one layer only, in the weathered-layer thickness, or in the target thickness). Under a ×0.8 background error it also reduces the mean depth error of a two-configuration design from 18.81 m to 6.45 m. Its cost when the assumed background is in fact correct is 0.4 m for that design. The remedy changes which design is best. Repeating a single configuration, the strongest simple design when the background is known, becomes one of the weakest when it is not (4.95 m to 7.68 m), because one configuration cannot separate the background from the target; two configurations suffice, and greedy information gain computed on the joint model adds nothing measurable beyond them. Calibration under model error is therefore achievable at low cost in this setting, provided the survey is designed for the parameters one admits not knowing.
+Bayesian estimates of a buried conductive target from electromagnetic soundings are usually computed with the host structure fixed at an assumed value. We ask three questions in a controlled simulation of sequential frequency-domain sounding over a layered earth. Does estimating the background jointly with the target restore the coverage of credible intervals when the assumed background is wrong, and at what cost when it is right? Where does that remedy stop working? And does it change which measurements should be taken? We compare a fixed-background grid posterior with posteriors that marginalise one or two background-scale parameters, on identical observations, across eight acquisition designs, up to nine kinds of error in the data generator and four scenario seeds (480 episodes per cell), with paired bootstrap intervals. With a 20\% error in the background resistivities, the fixed estimator\textquotesingle s 90\% depth intervals cover the truth in 0.11--0.66 of episodes for informed designs; a single nuisance parameter raises this to 0.97--1.00, and depth coverage is at least 0.948 in all 72 combinations of design and error tested, including errors the parameter cannot represent. For a two-configuration design the mean depth error under the 20\% error falls by 12.4 m (95\% interval 10.8 to 13.9) and the cost when the background was in fact correct is 0.4 m (0.0 to 0.8). The remedy has limits that we locate: with opposed errors in two layers a one-parameter model drops to 0.85 coverage and a two-parameter model is needed; with a true background outside the prior range on the conductive side coverage collapses to 0.07; and target resistivity is not always recovered. The remedy also changes the survey. Repeating one configuration, which is as good as alternating two when the background is known, is 1.2 to 4.1 m worse than alternating two under the joint model in every condition, because one configuration cannot separate background from target; on a task with a noise floor the single configuration selected under the fixed model goes from 3.2 m to 19.6 m error. On that task joint estimation returns coverage to the level of the correctly specified model, which is itself below nominal (0.68--0.70) because of grid discretisation. Two configurations suffice: neither a batch design optimised under the joint model nor greedy information gain improves on them measurably. Calibration under background error is achievable at low cost in this setting, provided the survey has enough distinct configurations to identify every quantity the inference leaves free.
 
 \textbf{Keywords:} uncertainty quantification; model misspecification; nuisance parameters; Bayesian inversion; survey design; electromagnetic methods
 
@@ -21,41 +21,71 @@ Bayesian estimates of a buried target from electromagnetic soundings are usually
 
 An estimate of where a conductive target lies is of limited use without a statement of how wrong it may be. In Bayesian treatments of geophysical inverse problems that statement is a credible interval, and its value depends on coverage: a 90\% interval should contain the truth in about nine cases out of ten. Coverage is a property of the whole inference, including everything the model holds fixed. When a fixed quantity is wrong, the posterior can concentrate confidently on the wrong answer, and the more informative the data the more confidently it does so (Kennedy and O\textquotesingle Hagan, 2001; Brynjarsdóttir and O\textquotesingle Hagan, 2014).
 
-A companion paper (Li, 2026) documented this failure in a controlled setting. In a benchmark for sequential frequency-domain electromagnetic (FDEM) sounding over a layered earth, acquisition policies that choose informative measurements located a conductive layer to within about 4--5 m, with 90\% depth intervals that covered the truth 95\% of the time. When the background resistivities in the data generator were scaled by 0.8 while the estimator kept the nominal values, coverage fell to between 0.06 and 0.20, and a much finer estimator grid left it unchanged. The companion paper identified the cause as misspecification and stopped there.
+A companion paper (Li, 2026) documented this failure in a benchmark for sequential frequency-domain electromagnetic (FDEM) sounding over a layered earth. Acquisition policies that choose informative measurements located a conductive layer to within about 4--5 m with 90\% depth intervals that covered the truth 95\% of the time; when the background resistivities in the data generator were scaled by 0.8 while the estimator kept the nominal values, coverage fell to between 0.06 and 0.20, and a much finer estimator grid left it unchanged. That paper identified the cause as misspecification and stopped there. It also reported that repeating a single well-chosen measurement configuration recovers almost all of the benefit of adaptive acquisition.
 
-This paper tests the obvious remedy and follows its consequences. The remedy is to stop assuming the background and to estimate it jointly with the target, reporting intervals for the target after marginalising the background (see, e.g., Malinverno, 2002, for trans-dimensional treatments of unknown structure, and Minsley, 2011, for airborne EM). We implement the smallest version of this idea, one extra parameter, and ask three questions. Does it restore coverage, and at what cost in accuracy when the assumption it relaxes was correct? Does it still work when the true error is not of the form the nuisance parameter describes? And does it change which measurements should be taken?
+The textbook remedy for a wrong fixed quantity is to stop fixing it: estimate it jointly with the quantities of interest and report intervals after marginalising it (for geophysical inversion see, e.g., Malinverno, 2002, and, for airborne electromagnetic data, Minsley, 2011). This paper tests that remedy in the same controlled setting and follows its consequences. It addresses three research questions.
 
-The third question is the less obvious one. Survey design and model uncertainty are usually discussed separately, but they interact: a design that is optimal for two unknowns need not be adequate for three. We find that the interaction is strong in this setting, and that it reverses a conclusion of the companion paper about the adequacy of a single repeated configuration.
+\begin{enumerate}
+\tightlist
+\item
+  \textbf{RQ1 --- Does the remedy work, and what does it cost?} Does marginalising a background-scale parameter restore the coverage of depth and resistivity intervals under background error, and how much accuracy and interval width does it cost when the assumed background was correct?
+\item
+  \textbf{RQ2 --- Where does it stop working?} Does it survive errors that the nuisance parameter cannot represent (one layer only, a layer thickness, the target thickness, opposed errors in two layers), a true background outside the prior range, a coarser or finer nuisance grid, a finer target grid, and a different noise model?
+\item
+  \textbf{RQ3 --- Does it change the survey?} Survey design and model uncertainty are usually discussed separately (Maurer et al., 2010). Is a design that is adequate when the background is known still adequate when it is estimated, and is adaptive acquisition needed to find one that is?
+\end{enumerate}
 
-\section{2. Setting}
+The answers are: yes, at a cost of a few tenths of a metre; it stops working when the error has more independent components than the nuisance model or lies outside its range on the side where the data are most sensitive; and yes, strongly --- the single-configuration design that the companion paper found sufficient is the one design that fails, while two configurations are enough and adaptivity adds nothing measurable.
 
-The environment is that of the companion benchmark. The earth is 1D: a weathered layer 15 m thick at 80 Ω·m, a host at 300 Ω·m, a basement at 1000 Ω·m, and one conductive target layer 8 m thick whose top depth and resistivity are unknown. Responses are computed with empymod 2.6.1 (Werthmüller, 2017) for vertical magnetic dipoles at the surface. A measurement is one of 16 configurations (offsets 10, 20, 40, 80 m; frequencies 100, 400, 1600, 6400 Hz) and returns the complex vertical magnetic field with complex Gaussian noise of standard deviation 3\% of the response magnitude. An episode consists of 25 measurements. Scenarios are drawn from the benchmark\textquotesingle s held-out test family (depth 55--90 m, resistivity 7--20 Ω·m), 120 per master seed, with per-scenario noise streams matched across policies and estimators.
+\section{2. Related work}
 
-\subsection{2.1 Estimators}
+\textbf{Model error and calibration.} Kennedy and O\textquotesingle Hagan (2001) formalised the calibration of computer models with an explicit discrepancy term, and Brynjarsdóttir and O\textquotesingle Hagan (2014) showed that ignoring discrepancy biases physical parameters and produces over-confident posteriors. The setting here is simpler: the form of the error is parametric and low-dimensional, which is the best case for joint estimation, and we ask how far that best case extends.
+
+\textbf{Unknown structure in electromagnetic inversion.} Malinverno (2002) treats the number of layers as unknown and samples across model dimensions; Minsley (2011) applies a trans-dimensional sampler to frequency-domain electromagnetic data and reports posterior uncertainty for layered models. These methods address a richer problem than ours with samplers; our grid posteriors are exact up to discretisation, which lets coverage be measured over hundreds of episodes at negligible cost.
+
+\textbf{Survey design.} Optimal experimental design chooses measurements that maximise expected information about parameters of interest (Chaloner and Verdinelli, 1995), and geophysical survey design has a long record of such criteria (Curtis, 1999; Maurer et al., 2010). Designs are normally computed for a stated set of unknowns. The observation that the required diversity of a design grows with the number of free parameters is classical; what this paper adds is a measurement of how large the effect is when the extra parameter is a nuisance introduced for calibration, and a demonstration that a design recommended by a fixed-background analysis can become the worst informed design.
+
+\section{3. Setting and methods}
+
+\subsection{3.1 Environment}
+
+The environment is that of the companion benchmark. The earth is one-dimensional: a weathered layer 15 m thick at 80 Ω·m, a host at 300 Ω·m, a basement at 1000 Ω·m, and one conductive target layer 8 m thick whose top depth and resistivity are unknown. Responses are computed with empymod 2.6.1 (Werthmüller, 2017) for vertical magnetic dipoles at the surface. A measurement is one of 16 configurations (offsets 10, 20, 40, 80 m; frequencies 100, 400, 1600, 6400 Hz) and returns the complex vertical magnetic field with complex Gaussian noise of standard deviation 3\% of the response magnitude. An episode consists of 25 measurements. Scenarios are drawn from the benchmark\textquotesingle s held-out test family (depth 55--90 m, resistivity 7--20 Ω·m).
+
+\subsection{3.2 Estimators}
 
 \textbf{Fixed.} The benchmark estimator: a grid posterior over target depth (20--90 m in 5 m steps) and resistivity (8 log-spaced values, 1--30 Ω·m) with the background at its nominal values, a uniform prior, and the relative-Gaussian likelihood.
 
-\textbf{Joint.} The same grid with one further dimension: a factor \emph{s} multiplying the three background resistivities, on 9 log-spaced values from 0.7 to 1.4 with a uniform prior. The posterior over (\emph{s}, depth, resistivity) is computed on the 1,080-cell grid, and the point estimate is its mode. Intervals for depth and resistivity are central 90\% intervals of the marginals after summing over \emph{s}.
+\textbf{Joint, one parameter.} The same grid with one further dimension: a factor \emph{s} multiplying the three background resistivities, on 9 log-spaced values from 0.7 to 1.4 with a uniform prior. The posterior over (\emph{s}, depth, resistivity) is computed on the 1,080-cell grid and the point estimate is its mode. Intervals for depth and resistivity are central 90\% intervals of the marginals after summing over \emph{s}.
 
-Both estimators are evaluated on exactly the same observations in every episode, so differences between them are not affected by noise realisations.
+\textbf{Joint, two parameters.} Separate factors for the weathered layer and for the host and basement together, each on the same 9 values (81 background models, 9,720 cells).
 
-\subsection{2.2 Acquisition policies}
+All estimators are evaluated on exactly the same observations in every episode, so differences between them are not affected by noise realisations.
 
-Random selection among the 16 configurations; three static designs that cycle through one, two or four configurations --- (80 m, 6400 Hz); that and (80 m, 1600 Hz); those two with (40 m, 6400 Hz) and (80 m, 400 Hz) --- chosen because the companion paper found the informative part of the action space to be the long-offset, high-frequency corner; and greedy expected information gain about the target, in two versions. One computes the criterion under the fixed-background model. The other computes it under the joint model, as the expected entropy of the target marginal after the measurement. Both use 24 Monte Carlo draws per step.
+\subsection{3.3 Acquisition designs}
 
-\subsection{2.3 Generator conditions}
+Eight designs are compared. \emph{Random} selection among the 16 configurations. Three \emph{static} designs that cycle through one, two or four configurations --- (80 m, 6400 Hz); that and (80 m, 1600 Hz); those two with (40 m, 6400 Hz) and (80 m, 400 Hz) --- taken from the companion paper\textquotesingle s finding that the informative part of the action space is the long-offset, high-frequency corner. Two \emph{batch} designs: non-adaptive sequences of 25 measurements built greedily to minimise the expected entropy of the target posterior under the prior (200 prior draws), one computed under the fixed model and one under the joint model, so that the static designs are not the only hand-chosen alternative. And \emph{greedy expected information gain} (IG) about the target, adaptive, in two versions that compute the criterion under the fixed and the joint model with 24 Monte Carlo draws per step. The batch design under the fixed model is (80 m, 6400 Hz) × 13, (80 m, 1600 Hz) × 12; under the joint model it is (80 m, 1600 Hz) × 18, (80 m, 6400 Hz) × 6, (40 m, 6400 Hz) × 1.
 
-Nominal; all background resistivities scaled by 0.8, 0.9, 1.1 or 1.2, errors that the nuisance parameter can represent exactly or nearly; and four errors that it cannot: the host resistivity alone scaled by 0.8, the weathered-layer resistivity alone scaled by 1.25, the weathered layer 12 m thick instead of 15 m, and the target 10 m thick instead of 8 m. The nominal, ×0.8 and ×1.2 conditions use four master seeds (20261207--20261210); the others use the first.
+\subsection{3.4 Errors in the data generator}
 
-\section{3. Results}
+Nine conditions in the main experiment. Nominal; all background resistivities scaled by 0.8, 0.9, 1.1 or 1.2, errors that the one-parameter model can represent nearly exactly; and four that it cannot: the host resistivity alone scaled by 0.8, the weathered-layer resistivity alone scaled by 1.25, the weathered layer 12 m thick instead of 15 m, and the target 10 m thick instead of 8 m. Further experiments add opposed errors in two layers (Section 4.5), scalings of 0.6 and 1.6 that lie outside the prior range (Section 4.6), a refined target grid (Section 4.7) and a task with an absolute noise floor and a larger action space (Section 4.8).
 
-\subsection{3.1 Coverage is restored}
+\subsection{3.5 Protocol and statistics}
 
-\textbf{Table 1.} Background ×0.8 in the generator. Mean depth error (± sample SD over four seeds), coverage of the 90\% depth and resistivity intervals, and mean depth-interval width, for the two estimators on identical data.
+Every combination of design and generator condition is run on four master seeds (20261207--20261210) with 120 scenarios each, 480 episodes in all, with per-scenario noise streams matched across designs and estimators. Tables report means over the 480 episodes; "± " values are the sample standard deviation of the four per-seed means. Differences are paired on scenarios and given with percentile-bootstrap 95\% intervals (4,000 resamples of the 480 paired differences). Depth error is the absolute error of the posterior mode. Coverage is the fraction of episodes whose central 90\% interval contains the truth; with 480 episodes a coverage of 0.95 has a binomial standard error of 0.01. Because depth is resolved at 5 m, intervals are conservative and well-calibrated coverage is expected to exceed 0.90. All runs are deterministic.
+
+\section{4. Results}
+
+\subsection{4.1 RQ1: coverage is restored}
+
+\includegraphics[width=\linewidth]{media_paper_c/cc12172d0c2662497cc52368fce50910e72afc32.png}
+
+\textbf{Figure 1.} Coverage of the 90\% credible interval for target depth under each error in the data generator, for the fixed-background estimator (grey) and the one-parameter joint estimator (blue) on identical observations. (a) One repeated configuration. (b) Two alternating configurations. 480 episodes per point; the dashed line is the nominal level.
+
+\textbf{Table 1.} All background resistivities ×0.8 in the generator. Mean depth error (± sample SD of four per-seed means), coverage of the 90\% depth and resistivity intervals, and mean depth-interval width, for the two estimators on identical data.
 
 {\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.060\linewidth}>{\raggedright\arraybackslash}p{0.200\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}@{}}
 \toprule\noalign{}
-Policy & Fixed: depth err (m) & depth cov. & res cov. & width (m) & Joint: depth err (m) & depth cov. & res cov. & width (m) \\
+Design & Fixed: depth error (m) & depth cov. & res. cov. & width (m) & Joint: depth error (m) & depth cov. & res. cov. & width (m) \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
@@ -64,15 +94,17 @@ random & 22.70 ± 0.52 & 0.86 & 0.94 & 51.8 & 15.31 ± 0.70 & 0.99 & 0.99 & 55.8
 one configuration & 11.12 ± 0.68 & 0.11 & 0.11 & 12.6 & 10.50 ± 0.42 & 0.99 & 0.97 & 39.2 \\
 two configurations & 18.81 ± 1.74 & 0.25 & 0.54 & 27.2 & 6.45 ± 0.25 & 0.97 & 0.94 & 32.9 \\
 four configurations & 13.25 ± 0.42 & 0.46 & 0.64 & 26.6 & 7.39 ± 0.78 & 0.99 & 0.98 & 35.3 \\
-greedy information gain, fixed-background model & 14.64 ± 0.50 & 0.22 & 0.36 & 22.0 & 6.36 ± 0.61 & 0.99 & 0.92 & 31.2 \\
-greedy information gain, joint model & 16.45 ± 2.26 & 0.44 & 0.67 & 30.5 & 6.85 ± 0.49 & 0.98 & 0.93 & 32.1 \\
+batch design, fixed model & 19.52 ± 1.29 & 0.23 & 0.55 & 27.2 & 6.58 ± 0.16 & 0.97 & 0.90 & 33.0 \\
+batch design, joint model & 15.51 ± 1.03 & 0.66 & 0.75 & 33.8 & 7.30 ± 0.57 & 1.00 & 0.93 & 36.6 \\
+greedy IG, fixed model & 14.64 ± 0.50 & 0.22 & 0.36 & 22.0 & 6.36 ± 0.61 & 0.99 & 0.92 & 31.2 \\
+greedy IG, joint model & 16.45 ± 2.26 & 0.44 & 0.67 & 30.5 & 6.85 ± 0.49 & 0.98 & 0.93 & 32.1 \\
 \end{longtable}}
 
-\textbf{Table 2.} Background ×1.2 in the generator.
+\textbf{Table 2.} All background resistivities ×1.2 in the generator.
 
 {\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.060\linewidth}>{\raggedright\arraybackslash}p{0.200\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}@{}}
 \toprule\noalign{}
-Policy & Fixed: depth err (m) & depth cov. & res cov. & width (m) & Joint: depth err (m) & depth cov. & res cov. & width (m) \\
+Design & Fixed: depth error (m) & depth cov. & res. cov. & width (m) & Joint: depth error (m) & depth cov. & res. cov. & width (m) \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
@@ -81,21 +113,23 @@ random & 11.58 ± 0.70 & 0.99 & 0.89 & 45.5 & 12.70 ± 0.39 & 0.99 & 0.96 & 48.9
 one configuration & 9.07 ± 0.55 & 0.84 & 0.14 & 21.3 & 6.28 ± 0.71 & 0.97 & 0.97 & 27.2 \\
 two configurations & 8.58 ± 0.55 & 0.91 & 0.41 & 23.9 & 5.02 ± 0.16 & 0.98 & 0.91 & 26.1 \\
 four configurations & 9.43 ± 0.39 & 0.95 & 0.62 & 27.5 & 6.12 ± 0.42 & 0.99 & 0.94 & 30.0 \\
-greedy information gain, fixed-background model & 8.79 ± 0.59 & 0.88 & 0.29 & 22.5 & 5.19 ± 0.52 & 0.96 & 0.93 & 26.4 \\
-greedy information gain, joint model & 8.51 ± 0.87 & 0.92 & 0.41 & 23.4 & 5.17 ± 0.23 & 0.98 & 0.90 & 25.2 \\
+batch design, fixed model & 8.62 ± 0.48 & 0.91 & 0.41 & 23.9 & 5.12 ± 0.57 & 0.98 & 0.85 & 26.4 \\
+batch design, joint model & 8.05 ± 0.53 & 0.97 & 0.58 & 29.5 & 5.83 ± 0.41 & 0.99 & 0.89 & 30.9 \\
+greedy IG, fixed model & 8.79 ± 0.59 & 0.88 & 0.29 & 22.5 & 5.19 ± 0.52 & 0.96 & 0.93 & 26.4 \\
+greedy IG, joint model & 8.51 ± 0.87 & 0.92 & 0.41 & 23.4 & 5.17 ± 0.23 & 0.98 & 0.90 & 25.2 \\
 \end{longtable}}
 
-With the background 20\% more conductive than assumed (Table 1), the fixed estimator\textquotesingle s depth coverage is 0.11 for the single-configuration design and 0.22 for greedy information gain, with resistivity coverage of 0.11 and 0.36. The joint estimator applied to the same data gives depth coverage between 0.97 and 0.99 and resistivity coverage between 0.92 and 0.99 for every policy. With the background 20\% more resistive (Table 2), the fixed estimator\textquotesingle s depth coverage survives (0.84--0.99) but its resistivity coverage falls as low as 0.14; the joint estimator returns both to 0.90 or above.
+With the background 20\% more conductive than assumed (Table 1, Figure 1), the fixed estimator\textquotesingle s depth coverage is 0.11 for the single-configuration design and between 0.11 and 0.66 over the seven informed designs, with resistivity coverage as low as 0.11. The joint estimator applied to the same data gives depth coverage between 0.97 and 1.00 and resistivity coverage between 0.90 and 0.98. With the background 20\% more resistive (Table 2) the fixed estimator\textquotesingle s depth coverage mostly survives (0.84--0.97) but its resistivity coverage falls as low as 0.14; the joint estimator returns both to 0.85 or above. The asymmetry between the two directions reflects the physics: a more conductive background attenuates the fields and mimics a deeper or weaker target, so the fixed model is pulled further from the truth.
 
-The intervals that achieve this are wider, but not by much for designs with more than one configuration: under the ×0.8 error the two-configuration design\textquotesingle s mean depth interval goes from 27.2 m to 32.9 m. Coverage of 0.97--0.99 at a nominal 0.90 is conservative, as it is in the companion benchmark under a correct model, where it reflects the coarseness of the depth grid.
+The joint estimator is also more accurate under error. For the two-configuration design the mean depth error falls from 18.81 m to 6.45 m under the ×0.8 error (paired difference -12.35 {[}-13.90, -10.84{]} m) and from 8.58 m to 5.02 m under ×1.2. The intervals that achieve the coverage are wider, but not by much for designs with more than one configuration: 27.2 m to 32.9 m under ×0.8. For the single-configuration design the interval triples, from 12.6 m to 39.2 m: the fixed estimator was confident and wrong, and the joint estimator is honest about a quantity that design cannot determine (Section 4.4).
 
-\subsection{3.2 Accuracy improves under error and costs little without it}
+\subsection{4.2 RQ1: the cost when the assumption was right}
 
-\textbf{Table 3.} Nominal generator (assumed background correct).
+\textbf{Table 3.} Nominal generator: the price of the nuisance parameter when the assumed background is correct.
 
 {\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.060\linewidth}>{\raggedright\arraybackslash}p{0.200\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}@{}}
 \toprule\noalign{}
-Policy & Fixed: depth err (m) & depth cov. & res cov. & width (m) & Joint: depth err (m) & depth cov. & res cov. & width (m) \\
+Design & Fixed: depth error (m) & depth cov. & res. cov. & width (m) & Joint: depth error (m) & depth cov. & res. cov. & width (m) \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
@@ -104,78 +138,243 @@ random & 12.10 ± 0.91 & 0.99 & 0.96 & 50.0 & 14.17 ± 0.79 & 0.99 & 0.98 & 51.9
 one configuration & 4.95 ± 0.73 & 0.95 & 0.85 & 24.0 & 7.68 ± 0.56 & 0.99 & 0.98 & 31.4 \\
 two configurations & 5.19 ± 0.43 & 0.97 & 0.86 & 25.6 & 5.61 ± 0.40 & 0.97 & 0.94 & 28.7 \\
 four configurations & 5.92 ± 0.48 & 0.99 & 0.91 & 29.2 & 6.65 ± 0.44 & 0.98 & 0.97 & 32.2 \\
-greedy information gain, fixed-background model & 4.53 ± 0.33 & 0.97 & 0.85 & 22.6 & 5.98 ± 0.51 & 0.97 & 0.96 & 27.1 \\
-greedy information gain, joint model & 4.97 ± 0.56 & 0.98 & 0.86 & 25.4 & 5.79 ± 0.38 & 0.98 & 0.91 & 28.2 \\
+batch design, fixed model & 4.79 ± 0.31 & 0.98 & 0.82 & 25.5 & 5.80 ± 0.29 & 0.98 & 0.88 & 29.1 \\
+batch design, joint model & 6.10 ± 0.55 & 0.99 & 0.89 & 31.3 & 6.29 ± 0.52 & 0.99 & 0.92 & 33.3 \\
+greedy IG, fixed model & 4.53 ± 0.33 & 0.97 & 0.85 & 22.6 & 5.98 ± 0.51 & 0.97 & 0.96 & 27.1 \\
+greedy IG, joint model & 4.97 ± 0.56 & 0.98 & 0.86 & 25.4 & 5.79 ± 0.38 & 0.98 & 0.91 & 28.2 \\
 \end{longtable}}
 
-Under the ×0.8 error the joint estimator\textquotesingle s point estimates are also far better for multi-configuration designs: 18.81 m to 6.45 m for two configurations and 14.64 m to 6.36 m for data chosen by fixed-model information gain. Under the ×1.2 error the corresponding figures are 8.58 m to 5.02 m. When the assumed background is correct (Table 3), allowing it to vary costs the two-configuration design 0.42 m (5.19 to 5.61 m) and information-gain data about a metre to a metre and a half. That is the premium paid for insurance against an error whose cost, uninsured, can exceed 10 m with coverage below one in four.
+When the generator uses the nominal background, the fixed estimator is the correctly specified one and the joint estimator pays for a parameter it did not need (Table 3). For the two-configuration design the price is +0.42 {[}+0.00, +0.81{]} m of depth error and 3.1 m of interval width; for the batch design computed under the fixed model it is +1.00 {[}+0.59, +1.41{]} m, and for greedy IG under the joint model +0.81 {[}+0.46, +1.18{]} m. For the single-configuration design it is +2.73 {[}+2.05, +3.39{]} m. Against these costs stand gains of 3.6 to 12.4 m under a 20\% error. The joint estimator is therefore the better default unless the background is known to within a few per cent, and the insurance premium is a few tenths of a metre provided the design has more than one configuration.
 
-\subsection{3.3 The best design changes}
+\subsection{4.3 RQ2: errors the nuisance parameter cannot represent}
 
-The single-configuration design behaves differently from all the others. With a known, correct background it is the most accurate simple design (4.95 m). Under the joint estimator its error rises to 7.68 m even though nothing is wrong with the background, and under the ×0.8 error it is 10.50 m with a mean interval width of 39 m. The reason is identifiability: a single offset--frequency pair yields one complex number per measurement, and a change in background conductivity can be traded against a change in target depth to produce nearly the same number. Repetition averages the noise but cannot break that trade-off. A second frequency at the same offset does: the two-configuration design reaches 5.61 m under the joint model and holds between 5.0 and 6.5 m across all five background scalings.
+\textbf{Table 4.} All nine generator conditions, four seeds each. Depth coverage for the one- and two-configuration designs, resistivity coverage and depth error for the two-configuration design, and the paired difference in depth error between estimators.
 
-More configurations are not better. The four-configuration design is worse than the two-configuration design in every condition, and random selection over all sixteen is worst, as in the companion benchmark: measurements spent on uninformative configurations are not recovered by any estimator. Nor is adaptivity needed. Greedy information gain under the joint model is not distinguishable from the two-configuration design within the seed-to-seed variation (5.79 against 5.61 m nominal; 6.85 against 6.45 m at ×0.8; 5.17 against 5.02 m at ×1.2). What matters is that the design contains enough distinct, informative configurations to identify every parameter the model leaves free.
-
-\subsection{3.4 Errors outside the nuisance family}
-
-\textbf{Table 4.} Smaller background scalings and four generator errors that a common background scale cannot represent (seed 20261207, 120 scenarios).
-
-{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.060\linewidth}>{\raggedright\arraybackslash}p{0.200\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}@{}}
 \toprule\noalign{}
-Generator error & Policy & Fixed: err (m) & depth cov. & res cov. & Joint: err (m) & depth cov. & res cov. \\
+Error in the generator & One config.: depth cov., fixed & joint & Two config.: depth cov., fixed & joint & res. cov., fixed & joint & depth error (m), fixed & joint & joint − fixed (m) {[}95\% CI{]} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-bg ×0.9 & two configurations & 8.15 & 0.88 & 0.75 & 5.61 & 0.97 & 0.95 \\
-bg ×0.9 & information gain, joint & 5.29 & 0.92 & 0.78 & 5.83 & 0.97 & 0.90 \\
-bg ×1.1 & two configurations & 6.34 & 0.94 & 0.69 & 5.33 & 0.97 & 0.93 \\
-bg ×1.1 & information gain, joint & 5.60 & 0.96 & 0.68 & 5.54 & 0.96 & 0.90 \\
-host only ×0.8 & two configurations & 5.98 & 0.94 & 0.82 & 6.64 & 0.97 & 0.92 \\
-host only ×0.8 & information gain, joint & 6.85 & 0.88 & 0.77 & 7.19 & 0.97 & 0.87 \\
-weathered only ×1.25 & two configurations & 7.22 & 0.96 & 0.40 & 5.36 & 0.97 & 0.88 \\
-weathered only ×1.25 & information gain, joint & 6.75 & 0.96 & 0.43 & 5.60 & 0.97 & 0.88 \\
-weathered 15 → 12 m & two configurations & 6.50 & 0.92 & 0.73 & 5.53 & 0.97 & 0.93 \\
-weathered 15 → 12 m & information gain, joint & 6.14 & 0.95 & 0.67 & 5.42 & 0.97 & 0.93 \\
-target 8 → 10 m & two configurations & 4.07 & 0.95 & 0.69 & 5.18 & 0.95 & 0.82 \\
-target 8 → 10 m & information gain, joint & 4.83 & 0.97 & 0.71 & 5.40 & 0.97 & 0.83 \\
+none (nominal) & 0.95 & 0.99 & 0.97 & 0.97 & 0.86 & 0.94 & 5.19 & 5.61 & +0.42 {[}+0.00, +0.81{]} \\
+all layers ×0.8 & 0.11 & 0.99 & 0.25 & 0.97 & 0.54 & 0.94 & 18.81 & 6.45 & -12.35 {[}-13.90, -10.84{]} \\
+all layers ×0.9 & 0.72 & 0.99 & 0.89 & 0.97 & 0.76 & 0.94 & 8.02 & 5.90 & -2.12 {[}-3.10, -1.19{]} \\
+all layers ×1.1 & 0.91 & 0.97 & 0.95 & 0.98 & 0.69 & 0.93 & 6.76 & 5.47 & -1.28 {[}-1.77, -0.80{]} \\
+all layers ×1.2 & 0.84 & 0.97 & 0.91 & 0.98 & 0.41 & 0.91 & 8.58 & 5.02 & -3.55 {[}-4.08, -3.02{]} \\
+host only ×0.8 & 0.84 & 0.95 & 0.93 & 0.96 & 0.85 & 0.92 & 6.66 & 6.97 & +0.31 {[}-0.21, +0.81{]} \\
+weathered only ×1.25 & 0.93 & 0.97 & 0.96 & 0.97 & 0.41 & 0.90 & 7.39 & 5.61 & -1.77 {[}-2.38, -1.16{]} \\
+weathered layer 15 → 12 m & 0.89 & 0.97 & 0.94 & 0.98 & 0.73 & 0.93 & 6.95 & 5.46 & -1.48 {[}-1.95, -1.02{]} \\
+target 8 → 10 m & 0.94 & 0.99 & 0.97 & 0.97 & 0.71 & 0.81 & 4.43 & 5.29 & +0.86 {[}+0.46, +1.27{]} \\
 \end{longtable}}
 
-A one-parameter nuisance model would be of little interest if it helped only when the truth happened to be a common scale factor. Table 4 shows that it helps more broadly. When only the host is 20\% more conductive, only the weathered layer is 25\% more resistive, or the weathered layer is 3 m thinner than assumed, the joint estimator keeps depth coverage at 0.97 and resistivity coverage between 0.87 and 0.93, where the fixed estimator\textquotesingle s resistivity coverage is as low as 0.40. The scale factor absorbs the bulk of each of these errors although it describes none of them exactly. The exception is an error in target thickness, which a background scale cannot imitate: there the joint estimator\textquotesingle s resistivity coverage is 0.82--0.83, better than the fixed estimator\textquotesingle s (0.69) but short of nominal, and its depth error is about a metre worse. A nuisance parameter protects against the errors it can approximately represent and not against others.
+The one-parameter model scales all three background resistivities together. Four of the nine conditions are outside that family (Table 4, last four rows). Depth coverage under the joint estimator is nevertheless between 0.95 and 0.99 for every informed design in those four conditions, and over all 72 combinations of design and condition its minimum is 0.948 (host only ×0.8, batch design, fixed model). The fixed estimator\textquotesingle s minimum is 0.11. A single scale factor absorbs enough of a one-layer or thickness error to keep the depth interval honest.
 
-\section{4. Discussion}
+Two qualifications. First, when only the host is wrong the joint estimator is not more accurate than the fixed one (+0.31 {[}-0.21, +0.81{]} m for two configurations): its value there is coverage, not error. Second, resistivity is recovered less reliably than depth. Under a target that is 10 m thick instead of 8 m, resistivity coverage with the joint estimator is 0.81 for two configurations and as low as 0.79, only modestly above the fixed estimator\textquotesingle s (0.71), and the joint estimator\textquotesingle s depth error is higher in this condition (+0.86 {[}+0.46, +1.27{]} m). A thicker target at the same resistivity has a larger conductance, and a model with the wrong thickness compensates with a lower resistivity whatever it assumes about the background. The background parameter does not, and should not be expected to, repair an error in the target model.
 
-\textbf{Calibration under model error is cheap here.} One nuisance parameter, a ninefold increase in grid size and a second measurement configuration turn intervals that cover the truth one time in four into intervals that cover it nineteen times in twenty, and reduce the error under the larger misspecification by a factor of two to three. The companion paper\textquotesingle s conclusion that interval statements from a fixed-background grid posterior should not be trusted stands; the present results show that the repair is within easy reach in a problem of this size.
+\subsection{4.4 RQ3: the design that was sufficient no longer is}
 
-\textbf{Design for what you do not know.} The companion benchmark found that repeating one well-chosen configuration recovers almost all of the benefit of principled acquisition. That finding is conditional on the background being known. Once it is not, the same design is unidentifiable and falls behind by 2--4 m, while a design with two configurations is as good as an adaptive rule. Stated generally: the minimum diversity of a survey is set by the number of quantities the inference leaves free, including nuisance quantities, and a design optimised under an over-confident model can be the wrong design under an honest one.
+\includegraphics[width=\linewidth]{media_paper_c/e57d332df7751929250c69a75599d76e726a787a.png}
+
+\textbf{Figure 2.} Mean depth error after 25 soundings for six designs under the fixed (grey) and joint (blue) estimators, with the background (a) correct, (b) 20\% more conductive and (c) 20\% more resistive than assumed. Points are means of four per-seed means; bars are ± one sample SD.
+
+\textbf{Table 5.} Paired difference in mean depth error under the joint estimator between each design and the two-configuration design (positive: worse than two configurations), with bootstrap 95\% intervals over 480 scenarios.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.165\linewidth}>{\raggedleft\arraybackslash}p{0.165\linewidth}>{\raggedleft\arraybackslash}p{0.165\linewidth}>{\raggedleft\arraybackslash}p{0.165\linewidth}@{}}
+\toprule\noalign{}
+Design (minus two configurations) & nominal & all layers ×0.8 & all layers ×1.2 & host only ×0.8 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+one configuration & +2.07 {[}+1.30, +2.80{]} & +4.05 {[}+3.17, +4.97{]} & +1.25 {[}+0.67, +1.87{]} & +2.74 {[}+1.96, +3.49{]} \\
+four configurations & +1.04 {[}+0.53, +1.55{]} & +0.94 {[}+0.34, +1.53{]} & +1.10 {[}+0.64, +1.57{]} & +1.40 {[}+0.87, +1.91{]} \\
+batch design, fixed model & +0.19 {[}-0.21, +0.56{]} & +0.13 {[}-0.45, +0.66{]} & +0.09 {[}-0.23, +0.42{]} & +0.30 {[}-0.11, +0.69{]} \\
+batch design, joint model & +0.68 {[}+0.17, +1.21{]} & +0.85 {[}+0.23, +1.45{]} & +0.81 {[}+0.35, +1.28{]} & +0.59 {[}+0.04, +1.16{]} \\
+greedy IG, fixed model & +0.36 {[}-0.13, +0.87{]} & -0.10 {[}-0.74, +0.53{]} & +0.17 {[}-0.24, +0.62{]} & -0.16 {[}-0.61, +0.27{]} \\
+greedy IG, joint model & +0.18 {[}-0.26, +0.60{]} & +0.39 {[}-0.17, +0.94{]} & +0.15 {[}-0.21, +0.53{]} & +0.45 {[}-0.03, +0.92{]} \\
+\end{longtable}}
+
+Under the fixed estimator with a correct background, one repeated configuration is as good as two (-0.24 {[}-0.89, +0.44{]} m, Table 3): this is the companion paper\textquotesingle s result. Under the joint estimator the same design is worse than two configurations in every one of the nine conditions, by 1.2 to 4.1 m, with every interval excluding zero (Table 5 shows four conditions; Figure 2). Under the ×0.8 error its depth interval is also the widest of the informed designs (39.2 m). The reason is identifiability. With one configuration the data constrain one complex number; background scale and target depth trade off along a ridge in the joint posterior, and repeating the measurement narrows the ridge without shortening it. A second frequency at the same offset responds differently to the background and to the target, and the ridge collapses.
+
+Two configurations are sufficient. The four-configuration design is slightly worse than the two-configuration one (Table 5), because it spends half its budget on configurations that are individually less informative. The batch designs, which are computed and not hand-chosen, consist almost entirely of the same two configurations: optimising under the fixed model gives a near-equal mix and optimising under the joint model shifts the mix towards the lower frequency (Section 3.3). The design optimised under the joint model is not better than the one optimised under the fixed model: under the joint estimator the difference is +0.3 to +1.0 m across the nine conditions, in favour of the fixed-model design. What matters is that the design contains two distinct informative configurations, which a design computation finds under either model and a single-configuration rule cannot.
+
+Adaptivity adds nothing measurable. Greedy IG under the joint model differs from the static two-configuration design by +0.04 to +0.45 m across the nine conditions, and every one of the nine intervals includes zero.
+
+\subsection{4.5 RQ2: two background parameters}
+
+\textbf{Table 6.} Two-configuration design under the fixed estimator, the one-parameter joint estimator and the two-parameter joint estimator (separate scales for the weathered layer and for host and basement). Mean depth error and depth coverage, 480 episodes per row.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Error in the generator & Fixed: error (m) & cov. & One parameter: error (m) & cov. & Two parameters: error (m) & cov. & two − one (m) {[}95\% CI{]} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none (nominal) & 5.19 & 0.97 & 5.61 & 0.97 & 6.48 & 0.99 & +0.87 {[}+0.36, +1.36{]} \\
+all layers ×0.8 & 18.81 & 0.25 & 6.45 & 0.97 & 7.15 & 0.98 & +0.70 {[}+0.17, +1.23{]} \\
+all layers ×1.2 & 8.58 & 0.91 & 5.02 & 0.98 & 6.51 & 0.98 & +1.49 {[}+0.95, +2.01{]} \\
+weathered only ×1.25 & 7.39 & 0.96 & 5.61 & 0.97 & 6.46 & 0.99 & +0.84 {[}+0.29, +1.38{]} \\
+weathered layer 15 → 12 m & 6.95 & 0.94 & 5.46 & 0.98 & 6.57 & 0.98 & +1.11 {[}+0.58, +1.61{]} \\
+target 8 → 10 m & 4.43 & 0.97 & 5.29 & 0.97 & 6.23 & 0.98 & +0.94 {[}+0.50, +1.39{]} \\
+host and basement ×0.8 & 6.52 & 0.93 & 6.89 & 0.96 & 6.90 & 0.98 & +0.01 {[}-0.54, +0.54{]} \\
+weathered ×1.25, host ×0.8 & 7.60 & 0.98 & 8.72 & 0.89 & 6.70 & 0.99 & -2.01 {[}-2.61, -1.44{]} \\
+weathered ×0.8, host ×1.2 & 11.23 & 0.88 & 9.21 & 0.95 & 7.06 & 0.99 & -2.15 {[}-2.78, -1.53{]} \\
+\end{longtable}}
+
+Table 6 adds a second nuisance parameter and three generator conditions designed to stress the one-parameter model. When the weathered layer and the host are wrong in opposite directions, the one-parameter model has no value of its scale that fits both, and its depth coverage drops to 0.89 (two configurations) and 0.85 (one configuration) in the worse of the two cases; over all conditions and designs in this experiment its minimum is 0.85. The two-parameter model restores coverage to 0.98 or above everywhere and reduces the depth error in the two opposed-error conditions by 2.0 and 2.1 m. Where one parameter was enough, the second costs 0.7 to 1.5 m. The pattern of Section 4.2 repeats one level up: each parameter admitted costs a little when it was not needed and prevents a coverage failure when it was. The two-configuration design remains adequate for two nuisance parameters in these tests; we did not find the point at which it ceases to be.
+
+\subsection{4.6 RQ2: the range and resolution of the nuisance prior}
+
+\textbf{Table 7.} Two-configuration design with the one-parameter joint estimator on 5, 9 or 17 values of the background scale over 0.7--1.4, including generator errors outside that range.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.060\linewidth}>{\raggedright\arraybackslash}p{0.200\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}>{\raggedleft\arraybackslash}p{0.087\linewidth}@{}}
+\toprule\noalign{}
+Error in the generator & Fixed: error (m) & cov. & 5 values: error (m) & cov. & 9 values: error (m) & cov. & 17 values: error (m) & cov. \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none (nominal) & 5.19 & 0.97 & 5.87 & 0.97 & 5.61 & 0.97 & 5.41 & 0.97 \\
+all layers ×0.8 & 18.81 & 0.25 & 6.95 & 0.97 & 6.45 & 0.97 & 6.35 & 0.97 \\
+all layers ×1.2 & 8.58 & 0.91 & 5.37 & 0.98 & 5.02 & 0.98 & 4.95 & 0.98 \\
+all layers ×0.6 (outside prior) & 50.19 & 0.00 & 32.00 & 0.09 & 32.89 & 0.07 & 33.16 & 0.06 \\
+all layers ×1.6 (outside prior) & 13.17 & 0.60 & 6.07 & 0.95 & 5.91 & 0.95 & 5.88 & 0.95 \\
+\end{longtable}}
+
+The resolution of the nuisance grid matters little (Table 7): five values give the same coverage as seventeen and cost at most 0.6 m of depth error within the prior range. The range matters a great deal, and asymmetrically. A background 60\% more resistive than assumed (×1.6), outside the prior\textquotesingle s upper limit of 1.4, is handled: coverage 0.95 and error 5.91 m. A background 40\% more conductive (×0.6), outside the lower limit of 0.7, is not: coverage collapses to 0.07 and the error is 32.89 m, better than the fixed estimator\textquotesingle s 50.19 m and 0.00 but useless as an uncertainty statement. Joint estimation transfers the assumption from a point to a range; it does not remove it. The prior range has to contain the truth on the side where the response is most sensitive to the background, and a practitioner cannot know from the posterior alone that it does not, although a posterior that piles up at the edge of the nuisance range is a usable warning sign.
+
+\subsection{4.7 RQ2: a refined target grid}
+
+\textbf{Table 8.} Refined target grid (36 depths at 2 m spacing × 12 resistivities), four seeds.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Error in the generator & Design & Fixed: error (m) & cov. & width (m) & Joint: error (m) & cov. & width (m) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none (nominal) & one configuration & 4.50 & 0.95 & 22.8 & 7.00 & 0.98 & 28.9 \\
+& two configurations & 4.60 & 0.98 & 24.7 & 5.19 & 0.97 & 27.6 \\
+& four configurations & 5.65 & 0.99 & 28.4 & 6.61 & 0.99 & 31.4 \\
+& batch design, joint model & 6.19 & 0.99 & 28.8 & 6.62 & 0.97 & 31.4 \\
+& greedy IG, joint model & 4.45 & 0.99 & 25.2 & 5.51 & 0.98 & 27.5 \\
+all layers ×0.8 & one configuration & 11.37 & 0.12 & 12.8 & 10.58 & 0.98 & 36.3 \\
+& two configurations & 20.04 & 0.30 & 26.9 & 6.26 & 0.97 & 31.1 \\
+& four configurations & 13.36 & 0.51 & 26.1 & 7.12 & 0.98 & 34.4 \\
+& batch design, joint model & 22.38 & 0.48 & 33.4 & 7.98 & 0.98 & 35.3 \\
+& greedy IG, joint model & 19.07 & 0.44 & 31.0 & 6.39 & 0.99 & 31.3 \\
+all layers ×1.2 & one configuration & 9.02 & 0.86 & 21.0 & 5.45 & 0.97 & 25.4 \\
+& two configurations & 8.44 & 0.92 & 23.7 & 4.83 & 0.98 & 25.3 \\
+& four configurations & 9.26 & 0.95 & 26.7 & 5.90 & 0.99 & 29.2 \\
+& batch design, joint model & 8.00 & 0.96 & 27.3 & 6.10 & 0.98 & 29.0 \\
+& greedy IG, joint model & 8.44 & 0.93 & 23.4 & 5.01 & 0.98 & 24.7 \\
+\end{longtable}}
+
+The companion paper separated two causes of poor coverage, grid quantisation and misspecification, and showed that refining the grid repairs only the first. Table 8 repeats the main comparison on a grid with 2 m depth spacing. The conclusions are unchanged: under the ×0.8 error the fixed estimator\textquotesingle s coverage is 0.12--0.51 and the joint estimator\textquotesingle s is 0.97--0.99; the single-configuration design is again the weakest under the joint estimator (7.00 m against 5.19 m for two configurations with a correct background). The coverage restored by joint estimation is not an artefact of a coarse depth grid.
+
+\subsection{4.8 RQ2 and RQ3: a task with a noise floor}
+
+\textbf{Table 9.} Noise-floor task (36 configurations, noise floor 5 × 10\textsuperscript{−9} A/m) on the standard target grid, four seeds. The single configuration is the one with the lowest mean depth error on 120 train-family scenarios under the fixed estimator.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Error in the generator & Design & Fixed: error (m) & cov. & width (m) & Joint: error (m) & cov. & width (m) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none (nominal) & random & 6.65 & 0.96 & 25.0 & 6.87 & 0.95 & 26.2 \\
+& one configuration (selected on train) & 3.79 & 0.70 & 13.4 & 19.20 & 0.98 & 53.1 \\
+& batch design, fixed model & 4.73 & 0.45 & 7.3 & 4.76 & 0.46 & 7.5 \\
+& batch design, joint model & 4.55 & 0.51 & 8.0 & 4.55 & 0.51 & 8.0 \\
+& greedy IG, fixed model & 5.17 & 0.42 & 7.3 & 6.65 & 0.49 & 10.5 \\
+& greedy IG, joint model & 5.25 & 0.41 & 7.1 & 5.25 & 0.41 & 7.1 \\
+all layers ×0.8 & random & 37.32 & 0.08 & 12.9 & 9.60 & 0.95 & 30.2 \\
+& one configuration (selected on train) & 40.08 & 0.00 & 5.9 & 22.72 & 0.77 & 54.9 \\
+& batch design, fixed model & 26.05 & 0.00 & 1.9 & 7.64 & 0.55 & 12.2 \\
+& batch design, joint model & 27.92 & 0.00 & 2.9 & 6.76 & 0.59 & 12.1 \\
+& greedy IG, fixed model & 32.59 & 0.00 & 1.2 & 8.34 & 0.62 & 15.1 \\
+& greedy IG, joint model & 32.15 & 0.00 & 3.6 & 6.97 & 0.42 & 10.3 \\
+all layers ×1.2 & random & 10.93 & 0.68 & 20.4 & 6.46 & 0.96 & 24.9 \\
+& one configuration (selected on train) & 16.08 & 0.01 & 2.8 & 16.12 & 0.92 & 41.8 \\
+& batch design, fixed model & 12.13 & 0.11 & 6.0 & 4.96 & 0.44 & 7.8 \\
+& batch design, joint model & 11.44 & 0.12 & 6.4 & 4.51 & 0.49 & 7.5 \\
+& greedy IG, fixed model & 11.34 & 0.25 & 7.9 & 7.42 & 0.49 & 11.5 \\
+& greedy IG, joint model & 9.75 & 0.26 & 7.2 & 5.02 & 0.41 & 6.4 \\
+\end{longtable}}
+
+\textbf{Table 10.} The same task on the refined target grid.
+
+{\scriptsize\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{0.260\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}>{\raggedleft\arraybackslash}p{0.089\linewidth}@{}}
+\toprule\noalign{}
+Error in the generator & Design & Fixed: error (m) & cov. & width (m) & Joint: error (m) & cov. & width (m) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none (nominal) & random & 6.07 & 0.98 & 25.6 & 6.35 & 0.98 & 26.7 \\
+& one configuration (selected on train) & 3.22 & 0.88 & 14.6 & 19.60 & 0.98 & 54.8 \\
+& batch design, fixed model & 4.38 & 0.68 & 10.2 & 4.80 & 0.78 & 13.4 \\
+& batch design, joint model & 4.38 & 0.68 & 10.8 & 4.37 & 0.68 & 10.9 \\
+& greedy IG, joint model & 4.15 & 0.70 & 10.1 & 4.15 & 0.70 & 10.1 \\
+all layers ×0.8 & random & 37.87 & 0.09 & 15.2 & 9.37 & 0.97 & 30.3 \\
+& one configuration (selected on train) & 38.98 & 0.00 & 10.9 & 24.94 & 0.75 & 57.3 \\
+& batch design, fixed model & 24.23 & 0.00 & 4.2 & 7.67 & 0.72 & 16.2 \\
+& batch design, joint model & 23.88 & 0.00 & 4.7 & 7.48 & 0.65 & 14.4 \\
+& greedy IG, joint model & 29.98 & 0.00 & 5.2 & 6.02 & 0.62 & 13.0 \\
+all layers ×1.2 & random & 10.51 & 0.72 & 20.9 & 6.15 & 0.98 & 25.6 \\
+& one configuration (selected on train) & 16.04 & 0.08 & 4.3 & 14.59 & 0.99 & 43.3 \\
+& batch design, fixed model & 14.75 & 0.11 & 6.6 & 4.99 & 0.80 & 13.8 \\
+& batch design, joint model & 14.05 & 0.13 & 7.8 & 4.47 & 0.69 & 11.0 \\
+& greedy IG, joint model & 9.38 & 0.29 & 9.3 & 3.94 & 0.69 & 9.4 \\
+\end{longtable}}
+
+The companion paper\textquotesingle s second task version adds an absolute noise floor and extends the action space to 36 configurations (offsets to 320 m, frequencies to 102.4 kHz), which moves the informative configurations into the interior of the action space. We repeat the comparison there, with designs recomputed for the task: the single configuration with the lowest error on training scenarios under the fixed model, which is (160 m, 6400 Hz), the two batch designs, and greedy IG. The batch design under the fixed model is (320 m, 1600 Hz) × 9, (160 m, 6400 Hz) × 9, (160 m, 25k Hz) × 7; under the joint model it is (160 m, 25k Hz) × 8, (160 m, 6400 Hz) × 8, (320 m, 1600 Hz) × 7, (80 m, 102k Hz) × 2.
+
+Three results carry over and one does not. First, the fixed estimator fails more severely than in the main task: under the ×0.8 error its depth coverage is 0.00 for the computed designs on the refined grid and its error is 23.88--29.98 m (Table 10). The data are more informative on this task, and a confident posterior under a wrong model is confidently wrong. Second, the joint estimator removes that failure: the same designs reach 6.02--7.67 m. Third, the design effect is larger. The single configuration selected under the fixed model has the lowest error of any design when the background is correct and assumed known (3.22 m), and under the joint estimator the same measurements give 19.60 m with an interval 55 m wide: the design carries almost no information about depth once the background is free. The multi-configuration designs are unaffected (4.15--4.80 m).
+
+What does not carry over is nominal coverage. On this task the informed designs produce depth intervals of about 10 m, and even the correctly specified fixed estimator covers the truth in only 0.68--0.70 of episodes on the refined grid and 0.41--0.51 on the standard grid (Table 9). This is the discretisation failure described in the companion paper: the posterior concentrates on a few grid cells, none of which is the truth, and it improves with resolution but is not removed at 2 m spacing. Under background error the joint estimator\textquotesingle s coverage is 0.62--0.72 (×0.8) and 0.69--0.80 (×1.2), comparable to what the correctly specified model achieves and far above the fixed estimator\textquotesingle s, but short of 0.90. Joint estimation therefore removes the part of the coverage failure that is due to the background and leaves the part that is due to the grid. A complete repair on this task needs a finer or continuous posterior as well; we did not pursue it.
+
+\section{5. Discussion}
+
+\textbf{Calibration under background error is cheap in this setting.} One nuisance parameter, a ninefold increase in grid size and a second measurement configuration turn intervals that cover the truth one time in four into intervals that cover it nineteen times in twenty, and reduce the error under a 20\% misspecification by a factor of two to three. The companion paper\textquotesingle s conclusion that interval statements from a fixed-background grid posterior should not be trusted stands; the present results show that the repair is within easy reach in a problem of this size, and they locate its limits.
+
+\textbf{The remedy relocates the assumption.} Each extension of the nuisance model converts one way of being wrong into a modest cost: a common scale handles one-layer and thickness errors; separate scales handle opposed errors; neither handles a background outside the prior range on the conductive side, and neither repairs an error in the target model itself. The practical reading is that the nuisance model should have at least as many independent components as the plausible errors and a range that is deliberately generous on the sensitive side, and that the cost of generosity, a few tenths of a metre to a metre per parameter here, is small beside the cost of a coverage failure.
+
+\textbf{Design for what you do not know.} The companion benchmark found that repeating one well-chosen configuration recovers almost all of the benefit of principled acquisition. That finding is conditional on the background being known. Once it is not, the same design is unidentifiable. Stated generally: the minimum diversity of a survey is set by the number of quantities the inference leaves free, including nuisance quantities, and a design that is adequate under an over-confident model can be the wrong design under an honest one. A design computation finds the needed diversity even under the over-confident model, because expected information gain already rewards a second configuration slightly; an empirical rule that selects the single best configuration cannot.
 
 \textbf{Adaptivity is again not the active ingredient.} As in the companion paper, a static design with the right content matches greedy information gain. The value of the information-theoretic criterion in this setting is as a way of finding which configurations to include, not as a controller.
 
-\section{5. Limitations}
+\section{6. Limitations}
 
 \begin{enumerate}
 \tightlist
 \item
-  \textbf{One nuisance parameter.} Real background uncertainty has more dimensions than a common scale. The out-of-family tests are encouraging for moderate single-layer errors and show the limit for target thickness; multi-parameter nuisance models, and the designs they require, are untested.
+  \textbf{Synthetic, one-dimensional, parametric.} All data are simulated from a layered model, and every error studied is a change in a parameter of that model. Three-dimensional structure, anisotropy and non-parametric discrepancy are outside the scope; the results describe the best case for joint estimation and do not establish that it suffices in the field.
 \item
-  \textbf{The prior range contains the truth.} All generator errors lie inside the 0.7--1.4 range of the nuisance prior. Behaviour when the true background falls outside it is not examined.
+  \textbf{Low-dimensional nuisance models on grids.} One and two background parameters are tractable on a grid; realistic background uncertainty has more dimensions and would need a sampler. We did not find the number of nuisance parameters at which two configurations cease to be sufficient.
 \item
-  \textbf{Coarse grids.} Depth is resolved at 5 m and the background scale at nine values; coverage of 0.97--0.99 is conservative for that reason, and results on a refined grid are not reported here.
+  \textbf{Noise model.} Noise is independent between measurements. Repeat-heavy designs would lose value under correlated errors, which would favour diverse designs further but would also change the absolute numbers.
 \item
-  \textbf{Idealised task.} The model is 1D with purely relative, independent noise; the companion paper discusses why repetition is unrealistically valuable under that noise model and why the informative configurations sit where they do.
+  \textbf{Coarse posterior grids.} The main experiment resolves depth at 5 m, which makes intervals conservative; the refined-grid experiments use 2 m. Coverage figures are specific to these discretisations.
 \item
-  \textbf{Replication.} Three conditions use four scenario seeds and six use one; no intervals are attached to the differences reported for the latter.
+  \textbf{Greedy criteria only.} The adaptive policy is myopic and uses 24 Monte Carlo draws; no multi-step planner was evaluated, and greedy IG was not run for the two-parameter model.
 \item
-  \textbf{Static designs were not optimised.} The two- and four-configuration designs were chosen from the companion paper\textquotesingle s findings, not searched for under the joint model.
+  \textbf{Hand-chosen static designs.} The one-, two- and four-configuration designs come from the companion paper\textquotesingle s findings. The batch designs remove this choice for the main comparison, and they select the same configurations, but the single-configuration design on the noise-floor task depends on a selection made on one family of training scenarios.
+\item
+  \textbf{One target family.} Scenarios are drawn from the deeper, weaker family of the benchmark. The location of the informative configurations, and therefore the specific designs, are properties of this task.
 \end{enumerate}
 
-\section{6. Conclusion}
+\section{7. Conclusion}
 
-In sequential electromagnetic sounding of a layered earth, assuming the background and being wrong by 20\% leaves credible intervals that cannot be trusted. Estimating a single background scale jointly with the target and marginalising it restores depth coverage to 0.95 or better across uniform and non-uniform background errors, improves accuracy under error by up to a factor of three, and for a two-configuration design costs less than half a metre when the assumption was right. It also changes the survey: one repeated configuration, adequate when the background is known, cannot identify the extra parameter, and two configurations are required and sufficient. Uncertainty statements should be computed under a model that admits what is not known, and the survey should be designed for that model.
+In sequential electromagnetic sounding of a layered earth, assuming the background and being wrong by 20\% leaves credible intervals that cannot be trusted. Estimating a background scale jointly with the target and marginalising it keeps depth coverage at 0.948 or better across nine kinds of background and target-model error and eight acquisition designs, improves accuracy under error by up to a factor of three, and for a two-configuration design costs 0.4 m when the assumption was right. The remedy fails where its own assumptions fail: opposed errors need a second parameter, a truth outside the prior range on the conductive side defeats it, and target resistivity is not always recovered. On a more informative task with a noise floor it removes the background-induced failure but not a residual under-coverage caused by the posterior grid. It also changes the survey: one repeated configuration, adequate when the background is known, cannot identify the extra parameter, whereas two configurations are sufficient, whether chosen by hand or by a design computation, and adaptive acquisition adds nothing measurable. Uncertainty statements should be computed under a model that admits what is not known, and the survey should contain enough distinct measurements for that model.
 
 \section{Code and data availability}
 
-The environment is released under the MIT License at https://github.com/TigerAIGPT/new-scientific-ai-evaluation- (folder \texttt{em-measurement-selection/}). The experiments of this paper are in \texttt{em-measurement-selection/revision/joint\_background/} (\texttt{run\_d.py} and per-scenario results). All data are synthetic and generated by the code.
+The environment is released under the MIT License at https://github.com/TigerAIGPT/new-scientific-ai-evaluation- (folder \texttt{em-measurement-selection/}). The experiments of this paper are in \texttt{em-measurement-selection/revision/joint\_background/}: \texttt{study3.py} runs each experiment (\texttt{rep}, \texttt{two}, \texttt{range}, \texttt{fine}, \texttt{floor}, \texttt{floorfine}) and writes per-scenario results for every estimator to \texttt{study3\_\textless{}experiment\textgreater{}.json}, from which every table and figure here is computed. All data are synthetic and generated by the code.
 
 \section{Declarations}
 
@@ -190,11 +389,17 @@ The environment is released under the MIT License at https://github.com/TigerAIG
 \item
   Brynjarsdóttir, J., and O\textquotesingle Hagan, A. (2014). Learning about physical parameters: the importance of model discrepancy. \emph{Inverse Problems}, 30(11), 114007.
 \item
+  Chaloner, K., and Verdinelli, I. (1995). Bayesian experimental design: a review. \emph{Statistical Science}, 10(3), 273--304.
+\item
+  Curtis, A. (1999). Optimal experiment design: cross-borehole tomographic examples. \emph{Geophysical Journal International}, 136(3), 637--650.
+\item
   Kennedy, M. C., and O\textquotesingle Hagan, A. (2001). Bayesian calibration of computer models. \emph{Journal of the Royal Statistical Society: Series B}, 63(3), 425--464.
 \item
-  Li, H. (2026). An open, reproducible environment for sequential geophysical measurement selection: Benchmarking acquisition policies for electromagnetic anomaly localization. Preprint (companion paper).
+  Li, H. (2026). An open, reproducible environment for sequential geophysical measurement selection: Benchmarking acquisition policies for electromagnetic anomaly localization. Manuscript; available with the code at https://github.com/TigerAIGPT/new-scientific-ai-evaluation- (folder \texttt{papers/}).
 \item
   Malinverno, A. (2002). Parsimonious Bayesian Markov chain Monte Carlo inversion in a nonlinear geophysical problem. \emph{Geophysical Journal International}, 151(3), 675--688.
+\item
+  Maurer, H., Curtis, A., and Boerner, D. E. (2010). Recent advances in optimized geophysical survey design. \emph{Geophysics}, 75(5), 75A177--75A194.
 \item
   Minsley, B. J. (2011). A trans-dimensional Bayesian Markov chain Monte Carlo algorithm for model assessment using frequency-domain electromagnetic data. \emph{Geophysical Journal International}, 187(1), 252--272.
 \item
